@@ -143,7 +143,7 @@ scripts\99_stop_cluster.cmd
 
 ## Screenshots for the report appendix
 
-All of them are captured from real runs on this laptop and saved in `report\screenshots\`. They appear in Appendix B of the report.
+All of them are captured from real runs on this laptop and saved in `report\screenshots\`. The report appendix shows six of them (01, 02a, 04a, 05, 06b, 07).
 
 | File | Shows |
 |---|---|

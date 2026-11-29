@@ -1,5 +1,6 @@
 {
   "id_label": "USN",
+  "course": "Big Data Laboratory",
   "students": [
     { "name": "Harshendra M", "id": "1MS23IS042" },
     { "name": "Hemanth L Bangera", "id": "1MS23IS043" },
