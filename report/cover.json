@@ -1,12 +1,13 @@
 {
+  "id_label": "USN",
   "students": [
-    { "name": "[Student name 1]", "roll": "[Roll no.]" },
-    { "name": "[Student name 2]", "roll": "[Roll no.]" },
-    { "name": "[Student name 3]", "roll": "[Roll no.]" },
-    { "name": "[Student name 4]", "roll": "[Roll no.]" }
+    { "name": "Harshendra M", "id": "1MS23IS042" },
+    { "name": "Hemanth L Bangera", "id": "1MS23IS043" },
+    { "name": "Gagan R", "id": "1MS23IS040" },
+    { "name": "K S Rithesh Hebbar", "id": "1MS23IS049" }
   ],
   "guide": "[Faculty name]",
-  "department": "[Department of Computer Engineering]",
-  "college": "[College name, City]",
-  "academic_year": "[2026-27]"
+  "department": "Department of Information Science and Engineering",
+  "college": "Ramaiah Institute of Technology, Bengaluru",
+  "academic_year": "2026-27"
 }

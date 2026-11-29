@@ -180,7 +180,7 @@ To re-run only part of the pipeline:
 - `04_run_mapreduce.cmd trend` runs the chain cityhour → yearly → topn.
 - `04_run_mapreduce.cmd monthly` runs one job.
 - `05_run_pig.cmd 02_lockdown` runs one Pig script.
-- `06_run_spark.cmd --hold` keeps the Spark UI open for the demo.
+- `06_run_spark.cmd --hold` keeps the Spark UI open for the demo until you press any key (at most 15 minutes).
 - `04_run_mapreduce.cmd all local` and `05_run_pig.cmd all local` run without YARN, as a fallback.
 
 | Web UI | URL |

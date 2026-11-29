@@ -102,7 +102,7 @@ While it runs, open http://localhost:4040. Show:
 
 **Say:** broadcast join, `.cache()` reused by about 15 analyses, window functions (`lag`, `dense_rank`), and Spark SQL for severe days.
 
-Press Enter in the console to finish. Windows may then print "Failed to delete Spark temp dir"; this is a harmless Windows quirk.
+Press any key in the console to finish (if you forget, the UI closes by itself after 15 minutes). Windows may then print "Failed to delete Spark temp dir"; this is a harmless Windows quirk.
 
 ## 5. Proof that the engines agree (1 min)
 
@@ -143,18 +143,19 @@ scripts\99_stop_cluster.cmd
 
 ## Screenshots for the report appendix
 
-These are already captured from the live cluster web UIs and are in `report\screenshots\`:
+All of them are captured from real runs on this laptop and saved in `report\screenshots\`. They appear in Appendix B of the report.
 
-- `02a.png`, `02b.png`: the HDFS file browser (station_hour.csv, 64 MB block size) and the block list (Blocks 0 to 3)
-- `03.png`: YARN, the final run's MapReduce and Pig applications SUCCEEDED
-- `04a.png`, `04b.png`: JobHistory for the cityhour job (4 maps, 2 reduces) and its counters
-- `08.png`: the dashboard, top section
+| File | Shows |
+|---|---|
+| `01.png` | `01_start_cluster.cmd` in an Administrator window: `jps` lists all five daemons |
+| `02a.png`, `02b.png` | HDFS file browser: station_hour.csv with a 64 MB block size, and its block list (Blocks 0 to 3) |
+| `03.png` | YARN: the final run's MapReduce and Pig applications, all SUCCEEDED |
+| `04a.png`, `04b.png` | JobHistory: the cityhour job (4 maps, 2 reduces) and its counters |
+| `05.png` | Pig console after `05_run_pig.cmd 02_lockdown`: "Success!" and the job statistics |
+| `06a.png`, `06b.png` | Spark UI: the Jobs tab (130 jobs) and the Storage tab (cached DataFrames) |
+| `07.png` | `07_compare_dashboard.cmd`: OVERALL PASS |
+| `08.png` | Dashboard, top section |
 
-Still to capture (console windows, and the Spark UI, which exists only while Spark runs). Use Win+Shift+S, then save the image:
+To replace one, save a new image with the same name and run `scripts\08_build_report.cmd`.
 
-1. `01.png`: the Administrator window of `01_start_cluster.cmd` showing the `jps` list and `[cluster] READY`. A normal window's `jps` cannot see the elevated ResourceManager and NodeManager.
-2. `05.png`: the Pig console after `05_run_pig.cmd 02_lockdown`, showing "Success!" and the job stats table.
-3. `06.png`: the Spark UI at http://localhost:4040 during `06_run_spark.cmd --hold`, showing the Jobs or Storage tab.
-4. `07.png`: `07_compare_dashboard.cmd` printing PASS.
-
-Save each one in `report\screenshots\` with exactly that name, then run `scripts\08_build_report.cmd`. Each image is added to Appendix B with its caption, and the "still to be captured" list shrinks.
+Run `jps` from an **Administrator** window. A normal window cannot see the elevated ResourceManager and NodeManager.

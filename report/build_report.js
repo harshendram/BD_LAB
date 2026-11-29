@@ -282,11 +282,12 @@ push(
 // Cover details live in report/cover.json so they can be filled in without touching this script.
 const COVER_FILE = path.join(__dirname, "cover.json");
 const COVER = Object.assign({
-  students: [1, 2, 3, 4].map((i) => ({ name: `[Student name ${i}]`, roll: "[Roll no.]" })),
-  guide: "[Faculty name]", department: "[Department of Computer Engineering]",
+  id_label: "USN",
+  students: [1, 2, 3, 4].map((i) => ({ name: `[Student name ${i}]`, id: "[USN]" })),
+  guide: "[Faculty name]", department: "[Department]",
   college: "[College name, City]", academic_year: "[2026-27]",
 }, fs.existsSync(COVER_FILE) ? JSON.parse(fs.readFileSync(COVER_FILE, "utf8")) : {});
-table(["Submitted by", "Roll number"], COVER.students.map((s) => [s.name, s.roll]), [3, 2], null, { leftAll: true, size: 20 });
+table(["Submitted by", COVER.id_label], COVER.students.map((s) => [s.name, s.id || s.roll || ""]), [3, 2], null, { leftAll: true, size: 20 });
 push(
   P([B("Guide: "), COVER.guide], { align: AlignmentType.CENTER }),
   P(COVER.department, { align: AlignmentType.CENTER }),
@@ -657,6 +658,11 @@ const SHOT_ITEMS = [
   ["08", "Interactive dashboard (top section)"],
 ];
 const SHOT_CAPTIONS = {
+  "01": "01_start_cluster.cmd in an Administrator Command Prompt: HDFS up, YARN started, and jps lists all five Hadoop daemons",
+  "05": "Pig console after 05_run_pig.cmd 02_lockdown: Success!, the statistics of the 6 MapReduce jobs Pig generated, inputs read and 19 records stored",
+  "06a": "Spark UI (localhost:4040), Jobs tab: the 130 jobs run by the full PySpark analysis",
+  "06b": "Spark UI, Storage tab: the joined station-hour DataFrame (195.7 MiB) and the city-hour DataFrame (32.3 MiB) cached in memory, 16/16 partitions",
+  "07": "07_compare_dashboard.cmd: MapReduce = Pig = Spark = pandas on every City x Year value, Pig = Spark on the lockdown table, identical record counts (OVERALL: PASS)",
   "02a": "HDFS file browser: station_hour.csv (209.5 MB) stored with a 64 MB block size and replication 1",
   "02b": "HDFS file information for station_hour.csv: Blocks 0 to 3; block 0 holds 67,108,864 bytes (64 MB)",
   "03": "YARN ResourceManager: the final run's MapReduce jobs (AQI-1 to AQI-6) and Pig jobs, all SUCCEEDED",

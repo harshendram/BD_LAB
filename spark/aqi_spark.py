@@ -384,7 +384,37 @@ def run_all(spark, args):
             w.writerows(timings)
     log(f"ALL DONE in {total:.1f}s")
     if args.hold:
-        input("[AQI-SPARK] Spark UI is live at http://localhost:4040 - press Enter to finish... ")
+        hold_ui(args.hold_minutes)
+
+
+def hold_ui(max_minutes):
+    """Keep the Spark UI (http://localhost:4040) open for the demo until a key is pressed.
+
+    spark-submit starts this Python driver from Java without a console and with a piped stdin,
+    so input() never sees the keyboard. Instead, detach from the hidden console and attach to
+    the parent's (the Command Prompt window), then poll the keyboard with msvcrt. A time limit
+    ends the hold anyway, so an unattended run can never hang.
+    """
+    print(f"[AQI-SPARK] Spark UI is live at http://localhost:4040 - press any key in this window to finish "
+          f"(it closes by itself after {max_minutes} min)", flush=True)
+    deadline = time.time() + max_minutes * 60
+    try:
+        import ctypes
+        import msvcrt
+        k32 = ctypes.windll.kernel32
+        k32.FreeConsole()
+        if not k32.AttachConsole(-1):          # ATTACH_PARENT_PROCESS: no console window (e.g. run in background)
+            msvcrt = None
+    except (ImportError, AttributeError, OSError):  # not on Windows
+        msvcrt = None
+    try:
+        while time.time() < deadline:
+            if msvcrt is not None and msvcrt.kbhit():
+                msvcrt.getwch()
+                break
+            time.sleep(0.2)
+    except KeyboardInterrupt:                    # Ctrl+C also ends the hold
+        pass
 
 
 def main():
@@ -393,7 +423,8 @@ def main():
     ap.add_argument("--output", default="hdfs://localhost:9000/aqi/output/spark")
     ap.add_argument("--local-results", default="")
     ap.add_argument("--only", choices=["yearly"], default=None)
-    ap.add_argument("--hold", action="store_true", help="keep the Spark UI open until Enter is pressed")
+    ap.add_argument("--hold", action="store_true", help="keep the Spark UI open until a key is pressed")
+    ap.add_argument("--hold-minutes", type=float, default=15, help="maximum time --hold keeps the UI open")
     args = ap.parse_args()
 
     spark = (SparkSession.builder.appName("AQI-Spark " + (args.only or "full analysis"))
