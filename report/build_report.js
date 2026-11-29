@@ -279,13 +279,19 @@ push(
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 },
     children: [new TextRun({ text: "using Hadoop MapReduce, Apache Pig and Apache Spark on CPCB hourly data (2015-2020)", size: 26, color: INK2 })] }),
 );
-table(["Submitted by", "Roll number"], [["[Student name 1]", "[Roll no.]"], ["[Student name 2]", "[Roll no.]"],
-  ["[Student name 3]", "[Roll no.]"], ["[Student name 4]", "[Roll no.]"]], [3, 2], null, { leftAll: true, size: 20 });
+// Cover details live in report/cover.json so they can be filled in without touching this script.
+const COVER_FILE = path.join(__dirname, "cover.json");
+const COVER = Object.assign({
+  students: [1, 2, 3, 4].map((i) => ({ name: `[Student name ${i}]`, roll: "[Roll no.]" })),
+  guide: "[Faculty name]", department: "[Department of Computer Engineering]",
+  college: "[College name, City]", academic_year: "[2026-27]",
+}, fs.existsSync(COVER_FILE) ? JSON.parse(fs.readFileSync(COVER_FILE, "utf8")) : {});
+table(["Submitted by", "Roll number"], COVER.students.map((s) => [s.name, s.roll]), [3, 2], null, { leftAll: true, size: 20 });
 push(
-  P([B("Guide: "), "[Faculty name]"], { align: AlignmentType.CENTER }),
-  P("[Department of Computer Engineering]", { align: AlignmentType.CENTER }),
-  P("[College name, City]", { align: AlignmentType.CENTER }),
-  P("Academic year [2026-27]", { align: AlignmentType.CENTER }),
+  P([B("Guide: "), COVER.guide], { align: AlignmentType.CENTER }),
+  P(COVER.department, { align: AlignmentType.CENTER }),
+  P(COVER.college, { align: AlignmentType.CENTER }),
+  P(`Academic year ${COVER.academic_year}`, { align: AlignmentType.CENTER }),
 );
 
 // ================================================================= CONTENTS
@@ -639,20 +645,37 @@ code([
 ], "Pipeline commands (Windows Command Prompt)");
 
 push(H1("Appendix B: Screenshots", false));
-const shots = fs.existsSync(SHOTS) ? fs.readdirSync(SHOTS).filter((f) => /\.png$/i.test(f)).sort() : [];
-const shotTitles = ["jps: all Hadoop daemons running", "HDFS: /aqi/raw and the 4 blocks of station_hour.csv",
-  "YARN: AQI MapReduce and Pig applications SUCCEEDED", "MapReduce yearly job counters", "Pig job statistics: Success!",
-  "Spark UI: jobs and cached DataFrame", "Cross-validation: PASS", "Interactive dashboard"];
-if (shots.length) {
-  shots.forEach((f, i) => {
-    const p = path.join(SHOTS, f); const { w, h } = pngSize(p); const width = Math.min(600, w);
-    figNo += 1;
-    push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, children: [new ImageRun({ type: "png", data: fs.readFileSync(p), transformation: { width, height: Math.round((h * width) / w) }, altText: { title: f, description: f, name: f } })] }),
-      new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: `Figure ${figNo}: ${shotTitles[i] || f}`, italics: true, size: 18, color: INK2 })] }));
-  });
-} else {
-  push(P(I("Screenshots to be inserted after the demo run (save them as report/screenshots/01.png ... 08.png and re-run node report/build_report.js):")));
-  startList();
+// Files are report/screenshots/NN.png, or NNa.png, NNb.png ... when one item has several images.
+const SHOT_ITEMS = [
+  ["01", "Cluster start (Administrator window): jps lists NameNode, DataNode, ResourceManager, NodeManager and JobHistoryServer"],
+  ["02", "HDFS NameNode UI: station_hour.csv and its 4 blocks"],
+  ["03", "YARN ResourceManager UI: AQI MapReduce and Pig applications SUCCEEDED"],
+  ["04", "JobHistory: MapReduce job tasks and counters"],
+  ["05", "Pig console: Success! and the job statistics table"],
+  ["06", "Spark UI (localhost:4040): Jobs and Storage tabs with the cached DataFrame"],
+  ["07", "07_compare_dashboard.cmd printing PASS (cross-validation)"],
+  ["08", "Interactive dashboard (top section)"],
+];
+const SHOT_CAPTIONS = {
+  "02a": "HDFS file browser: station_hour.csv (209.5 MB) stored with a 64 MB block size and replication 1",
+  "02b": "HDFS file information for station_hour.csv: Blocks 0 to 3; block 0 holds 67,108,864 bytes (64 MB)",
+  "03": "YARN ResourceManager: the final run's MapReduce jobs (AQI-1 to AQI-6) and Pig jobs, all SUCCEEDED",
+  "04a": "JobHistory: the cityhour job (AQI-2) ran 4 map tasks and 2 reduce tasks",
+  "04b": `JobHistory counters of the cityhour job: the combiner cut ${fint(counter("cityhour", "COMBINE_INPUT_RECORDS"))} map outputs to ${fint(counter("cityhour", "COMBINE_OUTPUT_RECORDS"))}; custom AqiCounters`,
+};
+const shots = fs.existsSync(SHOTS) ? fs.readdirSync(SHOTS).filter((f) => /^\d\d[a-z]?\.png$/i.test(f)).sort() : [];
+shots.forEach((f) => {
+  const stem = f.slice(0, -4).toLowerCase();
+  const item = SHOT_ITEMS.find(([n]) => stem.startsWith(n));
+  const p = path.join(SHOTS, f); const { w, h } = pngSize(p); const width = Math.min(stem === "02b" ? 380 : 600, w);
+  figNo += 1;
+  push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, children: [new ImageRun({ type: "png", data: fs.readFileSync(p), transformation: { width, height: Math.round((h * width) / w) }, altText: { title: f, description: f, name: f } })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: `Figure ${figNo}: ${SHOT_CAPTIONS[stem] || (item ? item[1] : stem)}`, italics: true, size: 18, color: INK2 })] }));
+});
+const missingShots = SHOT_ITEMS.filter(([n]) => !shots.some((f) => f.startsWith(n)));
+if (missingShots.length) {
+  push(P(I("Still to be captured during the demo run (save each as report/screenshots/<number>.png and re-run scripts\\08_build_report.cmd):")));
+  missingShots.forEach(([n, t]) => push(bullet([B(`${n}.png: `), t])));
 }
 
 // ================================================================= DOCUMENT

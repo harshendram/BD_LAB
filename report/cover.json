@@ -1,0 +1,12 @@
+{
+  "students": [
+    { "name": "[Student name 1]", "roll": "[Roll no.]" },
+    { "name": "[Student name 2]", "roll": "[Roll no.]" },
+    { "name": "[Student name 3]", "roll": "[Roll no.]" },
+    { "name": "[Student name 4]", "roll": "[Roll no.]" }
+  ],
+  "guide": "[Faculty name]",
+  "department": "[Department of Computer Engineering]",
+  "college": "[College name, City]",
+  "academic_year": "[2026-27]"
+}

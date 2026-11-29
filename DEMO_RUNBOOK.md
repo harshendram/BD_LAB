@@ -132,7 +132,7 @@ Open `dashboard\aqi_dashboard.html` and walk through it from top to bottom. The 
 | Why is Spark faster? | It keeps data in memory and runs one DAG, with no disk write between stages. MapReduce writes map output to disk and starts a JVM per task. |
 | Why 4 mappers? | 220 MB ÷ 64 MB block size gives 4 input splits. |
 | Why does Mumbai show almost no lockdown drop? | Mumbai had 1 station in 2019 and 10 in 2020, so the two city averages cover different places. The matched-station analysis in Spark (`lockdown_matched.csv`) compares like with like. For Mumbai only 1 station qualifies, so its PM2.5 result is inconclusive; its NO2 still fell sharply. |
-| Why is Ahmedabad's AQI so high when its PM2.5 is moderate? | Its station's CO averages about 22 mg/m³, roughly 12 times any other city. That is a sensor or unit fault, and CO is one of the AQI sub-indices. We flag it and rank cities on PM2.5 instead. |
+| Why is Ahmedabad's AQI so high when its PM2.5 is moderate? | Its station's CO averages 22.0 mg/m³, while no other city averages more than 2.0 mg/m³. That is a sensor or unit fault, and CO is one of the AQI sub-indices. We flag it and rank cities on PM2.5 instead. |
 | Is 2020 cleaner? | 2020 data covers only Jan to Jun, including the lockdown, so use the Jan-Jun like-for-like chart. |
 
 ## Shutdown
@@ -141,15 +141,20 @@ Open `dashboard\aqi_dashboard.html` and walk through it from top to bottom. The 
 scripts\99_stop_cluster.cmd
 ```
 
-## Screenshots to capture for the report appendix
+## Screenshots for the report appendix
 
-1. `jps` output after `01_start_cluster.cmd`
-2. The HDFS UI file browser showing `/aqi/raw`, and the block info of station_hour.csv
-3. The YARN UI with the AQI MapReduce applications FINISHED / SUCCEEDED
-4. The console counters of the yearly job (Combine input/output records, AQI counters)
-5. The Pig console showing "Success!" and the job stats table
-6. The Spark UI at :4040: the Jobs tab and the Storage tab
-7. `07_compare_dashboard.cmd` printing PASS
-8. The dashboard top section
+These are already captured from the live cluster web UIs and are in `report\screenshots\`:
 
-Save them as `report\screenshots\01.png` … `08.png` and re-run `node report\build_report.js` to embed them.
+- `02a.png`, `02b.png`: the HDFS file browser (station_hour.csv, 64 MB block size) and the block list (Blocks 0 to 3)
+- `03.png`: YARN, the final run's MapReduce and Pig applications SUCCEEDED
+- `04a.png`, `04b.png`: JobHistory for the cityhour job (4 maps, 2 reduces) and its counters
+- `08.png`: the dashboard, top section
+
+Still to capture (console windows, and the Spark UI, which exists only while Spark runs). Use Win+Shift+S, then save the image:
+
+1. `01.png`: the Administrator window of `01_start_cluster.cmd` showing the `jps` list and `[cluster] READY`. A normal window's `jps` cannot see the elevated ResourceManager and NodeManager.
+2. `05.png`: the Pig console after `05_run_pig.cmd 02_lockdown`, showing "Success!" and the job stats table.
+3. `06.png`: the Spark UI at http://localhost:4040 during `06_run_spark.cmd --hold`, showing the Jobs or Storage tab.
+4. `07.png`: `07_compare_dashboard.cmd` printing PASS.
+
+Save each one in `report\screenshots\` with exactly that name, then run `scripts\08_build_report.cmd`. Each image is added to Appendix B with its caption, and the "still to be captured" list shrinks.
