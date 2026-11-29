@@ -1,0 +1,8 @@
+metric,value
+raw_rows,2589083
+joined_rows,2589083
+unknown_station_rows,0
+stations_with_data,110
+cities,26
+first_timestamp,2015-01-01 06:30:00
+last_timestamp,2020-07-01 05:30:00

@@ -1,0 +1,11 @@
+station_id,station_name,city,avg_pm25,pm25_hours
+DL002,Anand Vihar  Delhi - DPCC,Delhi,154.82311762435188,36268
+UP016,Talkatora District Industries Center  Lucknow - CPCB,Lucknow,134.55602317436998,23129
+DL008,DTU  Delhi - CPCB,Delhi,132.12008928168848,22177
+BR007,IGSC Planetarium Complex  Patna - BSPCB,Patna,129.73132616256603,31052
+DL015,Jahangirpuri  Delhi - DPCC,Delhi,129.03263252166332,20657
+DL038,Wazirpur  Delhi - DPCC,Delhi,128.59881211180127,20608
+DL020,Mundka  Delhi - DPCC,Delhi,123.86490885416667,16896
+DL032,Rohini  Delhi - DPCC,Delhi,123.62839408528195,20356
+DL006,Burari Crossing  Delhi - IMD,Delhi,121.83496759104581,14965
+DL005,Bawana  Delhi - DPCC,Delhi,121.7767360700343,16906

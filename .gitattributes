@@ -1,0 +1,19 @@
+# Normalise text files; keep Windows scripts as CRLF (cmd.exe misreads LF-only .cmd files)
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Raw data is stored byte-for-byte (stations.csv has CRLF + BOM, exactly as downloaded)
+data/raw/*.csv -text
+
+# The two large CSVs are stored with Git LFS (station_hour.csv is over GitHub's 100 MB limit)
+data/raw/station_hour.csv filter=lfs diff=lfs merge=lfs -text
+data/raw/city_hour.csv filter=lfs diff=lfs merge=lfs -text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jar binary
+*.docx binary
+*.pdf binary

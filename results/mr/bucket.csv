@@ -1,0 +1,138 @@
+city,aqi_bucket,hours
+Ahmedabad,Good,75
+Ahmedabad,Moderate,6546
+Ahmedabad,Poor,6167
+Ahmedabad,Satisfactory,1267
+Ahmedabad,Severe,10918
+Ahmedabad,Very Poor,5948
+Aizawl,Good,1882
+Aizawl,Satisfactory,646
+Amaravati,Good,4227
+Amaravati,Moderate,5376
+Amaravati,Poor,1132
+Amaravati,Satisfactory,8456
+Amaravati,Very Poor,186
+Amritsar,Good,2173
+Amritsar,Moderate,10346
+Amritsar,Poor,1504
+Amritsar,Satisfactory,10400
+Amritsar,Severe,157
+Amritsar,Very Poor,1260
+Bengaluru,Good,41944
+Bengaluru,Moderate,66444
+Bengaluru,Poor,4225
+Bengaluru,Satisfactory,103303
+Bengaluru,Severe,1674
+Bengaluru,Very Poor,1933
+Bhopal,Good,186
+Bhopal,Moderate,3957
+Bhopal,Poor,755
+Bhopal,Satisfactory,1556
+Bhopal,Very Poor,133
+Brajrajnagar,Good,489
+Brajrajnagar,Moderate,9589
+Brajrajnagar,Poor,2623
+Brajrajnagar,Satisfactory,2277
+Brajrajnagar,Very Poor,1069
+Chandigarh,Good,1273
+Chandigarh,Moderate,1926
+Chandigarh,Poor,481
+Chandigarh,Satisfactory,3310
+Chandigarh,Very Poor,91
+Chennai,Good,10708
+Chennai,Moderate,33763
+Chennai,Poor,7375
+Chennai,Satisfactory,55050
+Chennai,Severe,1549
+Chennai,Very Poor,3251
+Coimbatore,Good,1070
+Coimbatore,Moderate,513
+Coimbatore,Satisfactory,6027
+Delhi,Good,10248
+Delhi,Moderate,271309
+Delhi,Poor,150475
+Delhi,Satisfactory,112860
+Delhi,Severe,88040
+Delhi,Very Poor,213168
+Ernakulam,Good,4
+Ernakulam,Moderate,1369
+Ernakulam,Satisfactory,1981
+Gurugram,Good,1208
+Gurugram,Moderate,18487
+Gurugram,Poor,8403
+Gurugram,Satisfactory,9407
+Gurugram,Severe,2875
+Gurugram,Very Poor,12534
+Guwahati,Good,2795
+Guwahati,Moderate,2628
+Guwahati,Poor,1396
+Guwahati,Satisfactory,3200
+Guwahati,Severe,100
+Guwahati,Very Poor,1621
+Hyderabad,Good,23666
+Hyderabad,Moderate,71987
+Hyderabad,Poor,2800
+Hyderabad,Satisfactory,63724
+Hyderabad,Severe,397
+Hyderabad,Very Poor,1029
+Jaipur,Good,1341
+Jaipur,Moderate,39821
+Jaipur,Poor,5943
+Jaipur,Satisfactory,20563
+Jaipur,Severe,397
+Jaipur,Very Poor,2429
+Jorapokhar,Good,253
+Jorapokhar,Moderate,10177
+Jorapokhar,Poor,2698
+Jorapokhar,Satisfactory,3028
+Jorapokhar,Severe,437
+Jorapokhar,Very Poor,837
+Kochi,Good,18
+Kochi,Moderate,1748
+Kochi,Poor,49
+Kochi,Satisfactory,1886
+Kochi,Very Poor,18
+Kolkata,Good,15432
+Kolkata,Moderate,17259
+Kolkata,Poor,8664
+Kolkata,Satisfactory,21133
+Kolkata,Severe,738
+Kolkata,Very Poor,6947
+Lucknow,Good,4369
+Lucknow,Moderate,29780
+Lucknow,Poor,15881
+Lucknow,Satisfactory,26911
+Lucknow,Severe,8650
+Lucknow,Very Poor,35186
+Mumbai,Good,18260
+Mumbai,Moderate,31678
+Mumbai,Poor,7441
+Mumbai,Satisfactory,32006
+Mumbai,Very Poor,734
+Patna,Good,1075
+Patna,Moderate,15823
+Patna,Poor,8018
+Patna,Satisfactory,8695
+Patna,Severe,3961
+Patna,Very Poor,9887
+Shillong,Good,2535
+Shillong,Moderate,237
+Shillong,Poor,17
+Shillong,Satisfactory,1969
+Shillong,Very Poor,4
+Talcher,Good,444
+Talcher,Moderate,7092
+Talcher,Poor,1814
+Talcher,Satisfactory,2825
+Talcher,Severe,561
+Talcher,Very Poor,2272
+Thiruvananthapuram,Good,5089
+Thiruvananthapuram,Moderate,4487
+Thiruvananthapuram,Poor,121
+Thiruvananthapuram,Satisfactory,17568
+Visakhapatnam,Good,1349
+Visakhapatnam,Moderate,12666
+Visakhapatnam,Poor,2008
+Visakhapatnam,Satisfactory,10116
+Visakhapatnam,Severe,14
+Visakhapatnam,Very Poor,613

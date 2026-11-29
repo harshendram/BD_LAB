@@ -1,0 +1,4 @@
+INPUT=/aqi/raw/station_hour
+STATIONS=/aqi/raw/stations/stations.csv
+OUT=/aqi/output/pig
+PIGGYBANK=file:///C:/bigdata/pig-0.17.0/lib/piggybank.jar

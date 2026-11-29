@@ -1,0 +1,17 @@
+# Dependencies (restore with: cd report && npm install)
+report/node_modules/
+
+# Build output (rebuilt by scripts/03_build_mr.cmd; the jar itself is committed)
+hadoop/build/
+
+# Run-time daemon and job logs, written by the scripts
+logs/
+
+# Python / editor / Office temp files
+__pycache__/
+*.pyc
+~$*
+*.tmp
+.vscode/
+.idea/
+.claude/settings.local.json
