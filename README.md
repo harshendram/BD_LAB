@@ -171,7 +171,8 @@ scripts\05_run_pig.cmd            4 Pig scripts (MapReduce mode)    -> results\p
 scripts\06_run_spark.cmd          PySpark analysis                  -> results\spark
 scripts\07_compare_dashboard.cmd  cross-check engines, build dashboard + report charts
 scripts\08_build_report.cmd       build the .docx report and export a PDF (uses Word)
-scripts\99_stop_cluster.cmd       stop everything
+scripts\09_serve_dashboard.cmd    serve the dashboard and report on http://localhost:8000
+scripts\99_stop_cluster.cmd       stop everything (also closes the dashboard web server)
 ```
 
 `scripts\run_all.cmd` runs steps 02 to 08 in one go, in about 17 minutes. `python -I tools\benchmark.py . 2` times the same query on the three engines and writes `results\timings.csv`.
@@ -190,6 +191,7 @@ To re-run only part of the pipeline:
 | YARN ResourceManager | http://localhost:8088 |
 | MapReduce JobHistory | http://localhost:19888 |
 | Spark (only while a Spark job runs) | http://localhost:4040 |
+| Dashboard (after `09_serve_dashboard.cmd`) | http://localhost:8000/dashboard/aqi_dashboard.html |
 
 ### Troubleshooting (Windows)
 
