@@ -122,8 +122,9 @@ spark/aqi_spark.py     PySpark analysis
 tools/                 compare_results.py, benchmark.py, docx_to_pdf.ps1
 dashboard/             build_dashboard.py -> aqi_dashboard.html
 report/                make_charts.py -> charts/*.png, build_report.js -> AQI_Case_Study_Report.docx/.pdf
-report/cover.json      names, roll numbers, guide and college for the report cover
-report/screenshots/    demo screenshots embedded in Appendix B (01.png ... 08.png)
+report/cover.json      title page, certificate and acknowledgement details (team, USNs, guide, course ISL74)
+report/assets/         college logo used on the title page and certificate
+report/screenshots/    dataset snapshots and execution screenshots used in Chapters 3, 4, 5 and 6
 scripts/               numbered .cmd scripts that run the pipeline
 results/               every result table (mr/, pig/, spark/), validation and timings
 ```

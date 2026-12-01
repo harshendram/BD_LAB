@@ -1,5 +1,7 @@
 /*
- * Builds report/AQI_Case_Study_Report.docx from the result CSVs and report/charts/*.png.
+ * Builds report/AQI_Case_Study_Report.docx (department case-study format: title page, certificate,
+ * acknowledgement, chapters 1-6, conclusion, references) from the result CSVs, report/charts/*.png and
+ * report/screenshots/*.png. Cover details come from report/cover.json.
  * Every number in the text is read from results/ at build time - nothing is typed in by hand.
  *   node report/build_report.js
  */
@@ -7,8 +9,8 @@ const fs = require("fs");
 const path = require("path");
 const {
   Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ShadingType,
-  AlignmentType, ImageRun, TableOfContents, Header, Footer, PageNumber, BorderStyle, LevelFormat, TabStopType,
-  VerticalAlign, PageBorderDisplay, PageBorderOffsetFrom, PageBorderZOrder,
+  AlignmentType, ImageRun, Header, Footer, PageNumber, NumberFormat, BorderStyle, LevelFormat, TabStopType,
+  VerticalAlign, HeightRule, PageBorderDisplay, PageBorderOffsetFrom, PageBorderZOrder,
 } = require("docx");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -266,6 +268,29 @@ function table(headers, rows, widths, text, o = {}) {
       ...rows.map((r, k) => new TableRow({ cantSplit: true, children: r.map((v, i) => cell(v, i, false, k < rows.length - 1)) }))] }),
   new Paragraph({ spacing: { after: 80 }, children: [] }));
 }
+/* Wrap long code lines the way printed listings do: a trailing comment moves to its own line above,
+   and a line that is still too long breaks at a space with an indented continuation. */
+const CODE_MAX = 86; // characters of 8 pt Courier New that fit in the listing box
+function wrapCode(lines, max = CODE_MAX) {
+  const out = [];
+  lines.forEach((line) => {
+    if (line.length <= max) { out.push(line); return; }
+    const cm = line.match(/^(\s*)(\S.*?\S)\s{2,}((?:\/\/|#|--).*)$/);
+    if (cm) { out.push(...wrapCode([cm[1] + cm[3], cm[1] + cm[2]], max)); return; }
+    const lead = line.match(/^\s*/)[0], cont = `${lead}        `;
+    let rest = line, minPos = lead.length + 10;
+    while (rest.length > max) {
+      let cut = -1;
+      for (let i = max; i > minPos; i -= 1) if (rest[i] === " ") { cut = i; break; }
+      if (cut < 0) break;
+      out.push(rest.slice(0, cut).trimEnd());
+      rest = cont + rest.slice(cut).trimStart();
+      minPos = cont.length + 10;
+    }
+    out.push(rest);
+  });
+  return out;
+}
 /* Code listing: monospaced lines in a light grey framed box, caption above. */
 function code(lines, text) {
   lstNo += 1;
@@ -274,8 +299,8 @@ function code(lines, text) {
   push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: [CONTENT_W], borders: allBorders(GREY),
     rows: [new TableRow({ cantSplit: true, children: [new TableCell({ width: { size: CONTENT_W, type: WidthType.DXA },
       shading: { fill: "F2F2F2", type: ShadingType.CLEAR, color: "auto" }, margins: { top: 80, bottom: 80, left: 120, right: 120 },
-      children: lines.map((l) => new Paragraph({ spacing: { after: 0, line: 240 },
-        children: [new TextRun({ text: l.replace(/\t/g, "    ") || " ", font: MONO, size: 17 })] })) })] })] }),
+      children: wrapCode(lines.map((l) => l.replace(/\t/g, "    "))).map((l) => new Paragraph({ spacing: { after: 0, line: 240 },
+        children: [new TextRun({ text: l || " ", font: MONO, size: 16 })] })) })] })] }),
   new Paragraph({ spacing: { after: 80 }, children: [] }));
 }
 /* Lines of a source file from the first line containing `start` to the first later line containing `end`. */
@@ -293,56 +318,93 @@ function excerpt(file, start, end) {
 // ---------------------------------------------------------------- cover details (report/cover.json)
 const COVER_FILE = path.join(__dirname, "cover.json");
 const COVER = Object.assign({
-  id_label: "USN", course: "Big Data Laboratory",
-  students: [1, 2, 3, 4].map((i) => ({ name: `[Student name ${i}]`, id: "[USN]" })),
-  guide: "[Faculty name]", department: "[Department]", college: "[College name, City]", academic_year: "[2026-27]",
+  id_label: "USN", college_header: "[COLLEGE NAME]", college_address: "[Address]", subject: "Big Data Lab", course_code: "[Code]",
+  semester: "[Sem]", degree: "[Degree]", students: [1, 2, 3, 4].map((i) => ({ name: `[Student name ${i}]`, id: "[USN]" })),
+  guide_role: "Incharge", guide: "[Faculty name]", guide_designation: "[Designation]", guide_dept: "[Dept.]",
+  department: "[Department]", college: "[College name, City]", academic_year: "[2026-27]",
 }, fs.existsSync(COVER_FILE) ? JSON.parse(fs.readFileSync(COVER_FILE, "utf8")) : {});
 const collegeParts = COVER.college.split(",").map((s) => s.trim());
 const deptShort = COVER.department.replace(/^Department of /i, "").split(/\s+/)
   .filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("");
+const TITLE = "Air Quality Trend Analysis of Indian Cities";
+const team = [...COVER.students].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+const yearSpan = COVER.academic_year.replace(/^(\d{2})(\d{2})-(\d{2})$/, "$1$2 – $1$3"); // 2026-27 -> 2026 – 2027
+const [addrText, addrPin] = (() => { const m = COVER.college_address.match(/^(.*?)(\d{6})\s*$/); return m ? [m[1], m[2]] : [COVER.college_address, ""]; })();
+const LOGO = path.join(__dirname, "assets", "ramaiah_logo.png");
 
-// ================================================================= COVER
-push(
-  C("A CASE STUDY REPORT ON", { size: 24, bold: true, before: 1100, after: 300 }),
-  C("AIR QUALITY TREND ANALYSIS", { size: 36, bold: true, after: 60 }),
-  C("OF INDIAN CITIES", { size: 36, bold: true, after: 200 }),
-  C("using Hadoop MapReduce, Apache Pig and Apache Spark", { size: 24, italics: true, after: 40 }),
-  C("on CPCB hourly air-quality data, 2015–2020", { size: 24, italics: true, after: 900 }),
-  C("Submitted in partial fulfilment of the requirements of the course", { size: 22 }),
-  C(COVER.course, { size: 26, bold: true, after: 900 }),
-  C("Submitted by", { size: 24, bold: true, after: 160 }),
+// front-matter helpers: explicit size/colour, centred by default (layout follows the department's cover template)
+const T = (text, o = {}) => new TextRun({ text, size: o.size || 24, bold: o.bold, italics: o.italics, color: o.color, underline: o.underline ? {} : undefined });
+const CP = (kids, o = {}) => new Paragraph({ alignment: o.align || AlignmentType.CENTER, pageBreakBefore: o.pageBreak,
+  spacing: { before: o.before || 0, after: o.after || 0, line: o.line || 240 }, children: Array.isArray(kids) ? kids : [kids] });
+const FRONT_W = 11906 - 2 * 1800;
+const noBorders = { top: NONE, bottom: NONE, left: NONE, right: NONE };
+const instituteHeader = (pageBreak) => [
+  CP(T(COVER.college_header, { size: 36, bold: true }), { pageBreak, after: 300 }),
+  CP([T(addrText, { color: "C00000" }), T(addrPin, { color: "800000" })], { after: 160 }),
+  CP(fs.existsSync(LOGO) ? [new ImageRun({ type: "png", data: fs.readFileSync(LOGO), transformation: { width: 233, height: 65 },
+    altText: { title: collegeParts[0], description: `${collegeParts[0]} logo`, name: "logo" } })] : []),
+];
+const teamTable = (rowHeight = 630) => {
+  const w = [3068, 2011];
+  return new Table({ alignment: AlignmentType.CENTER, width: { size: w[0] + w[1], type: WidthType.DXA }, columnWidths: w, borders: allBorders(NONE),
+    rows: team.map((s) => new TableRow({ height: { value: rowHeight, rule: HeightRule.ATLEAST }, children: [s.name, s.id].map((v, i) => new TableCell({
+      width: { size: w[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, borders: noBorders,
+      children: [new Paragraph({ children: [T(v, { bold: true })] })] })) })) });
+};
+
+// ================================================================= TITLE PAGE
+const front = [];
+front.push(
+  ...instituteHeader(false),
+  CP(T("A Case-study Report on", { bold: true }), { before: 880, after: 120 }),
+  CP(T(TITLE.toUpperCase(), { size: 31, bold: true, color: "0009B4" }), { before: 120, after: 120, line: 360 }),
+  CP([T(`Submitted in partial fulfillment of the OTHER COMPONENT requirements as a part of the ${COVER.subject}-${COVER.course_code} for the ${COVER.semester} Semester of degree of `, { italics: true }),
+    T(COVER.degree, { italics: true, bold: true })], { before: 120, after: 120, line: 288 }),
+  CP(T("Submitted by", { bold: true }), { before: 600, after: 240 }),
+  teamTable(700),
+  CP(T("Under the Guidance of", { bold: true }), { before: 680, after: 160 }),
+  CP(T(COVER.guide_role, { size: 28, bold: true }), { after: 80 }),
+  CP(T(COVER.guide, { size: 28, bold: true }), { after: 80 }),
+  CP(T(COVER.guide_designation, { bold: true }), { after: 80 }),
+  CP(T(COVER.guide_dept, { bold: true }), { after: 720 }),
+  CP(T(COVER.department, { size: 28, bold: true, color: "C00000" }), { after: 160 }),
+  CP(T(collegeParts[0], { size: 32, bold: true, color: "C00000" }), { after: 160 }),
+  CP(T(yearSpan, { size: 28, color: "800000" })),
 );
-const sw = [3600, 2000];
-push(new Table({ alignment: AlignmentType.CENTER, width: { size: 5600, type: WidthType.DXA }, columnWidths: sw, borders: allBorders(NONE),
-  rows: COVER.students.map((s) => new TableRow({ children: [s.name, s.id || s.roll || ""].map((v, i) => new TableCell({
-    width: { size: sw[i], type: WidthType.DXA }, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE },
-    children: [new Paragraph({ alignment: i ? AlignmentType.RIGHT : AlignmentType.LEFT, spacing: { after: 60 },
-      children: [new TextRun({ text: v, size: 24, bold: i === 1 })] })] })) })) }));
-push(
-  C("Under the guidance of", { size: 22, italics: true, before: 800, after: 80 }),
-  C(COVER.guide, { size: 24, bold: true, after: 1500 }),
-  C(COVER.department.toUpperCase(), { size: 24, bold: true, after: 80 }),
-  C(collegeParts[0].toUpperCase(), { size: 28, bold: true, after: 80 }),
-  C(collegeParts.slice(1).join(", "), { size: 24, after: 80 }),
-  C(`Academic Year ${COVER.academic_year}`, { size: 24 }),
+
+// ================================================================= CERTIFICATE
+front.push(
+  ...instituteHeader(true),
+  CP(T(COVER.department, { size: 28, bold: true, color: "C00000" }), { before: 240, after: 720 }),
+  CP(T("CERTIFICATE", { size: 32, bold: true, underline: true }), { after: 480 }),
+  new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 360 }, children: [
+    T("This is to certify that the case study entitled "), T(`“${TITLE}”`, { bold: true }), T(" is a bonafide work carried out by "),
+    T(andList(team.map((s) => `${s.name} (${s.id})`)), { bold: true }),
+    T(`, students of the ${COVER.semester} Semester, in partial fulfillment of the OTHER COMPONENT requirements of the course `),
+    T(`${COVER.subject} (${COVER.course_code})`, { bold: true }),
+    T(` for the degree of ${COVER.degree} at ${COVER.college}, during the academic year ${yearSpan}. The case study report has been approved as it satisfies the academic requirements prescribed for the said course.`),
+  ] }),
+  // guide block exactly as on the title page (Incharge / name / designation / dept.)
+  CP(T(COVER.guide_role, { size: 28, bold: true }), { before: 1800, after: 80 }),
+  CP(T(COVER.guide, { size: 28, bold: true }), { after: 80 }),
+  CP(T(COVER.guide_designation, { bold: true }), { after: 80 }),
+  CP(T(COVER.guide_dept, { bold: true })),
 );
 
-// ================================================================= CONTENTS
-push(new Paragraph({ pageBreakBefore: true, alignment: AlignmentType.CENTER, spacing: { after: 240 },
-  children: [new TextRun({ text: "CONTENTS", bold: true, size: 32 })] }),
-new TableOfContents("Contents", { hyperlink: true, headingStyleRange: "1-2" }));
-
-// ================================================================= ABSTRACT
-push(H1("Abstract"));
-push(P(`India's Central Pollution Control Board (CPCB) publishes hourly readings from its continuous air-quality monitoring stations. This case study analyses ${fint(rawRows)} hourly records (220 MB) from ${summary.stations_with_data} stations in ${summary.cities} Indian cities, covering ${summary.first_timestamp.slice(0, 10)} to ${summary.last_timestamp.slice(0, 10)}, on a Hadoop platform. The data is stored in HDFS and processed with three engines: Java MapReduce on YARN, Apache Pig and Apache Spark (PySpark).`));
-push(P(`A chain of MapReduce jobs first builds city-level hourly values in the same way as CPCB, then derives yearly and monthly averages and a Top-5 ranking of the most polluted cities. Pig studies the daily pollution cycle, the impact of the 2020 COVID-19 lockdown and the worst monitoring stations. Spark computes seasonal patterns, year-on-year change, severe-pollution days, the Diwali and weekend effects and the correlation between pollutants. All three engines, and an independent pandas computation, produce identical results, and these match CPCB's official city series to within ${fx(valMaxOurs, 4)}%.`));
-push(P(`Delhi was the most polluted city in ${rank1Count.Delhi || 0} of ${rank1.length} years; its annual mean PM2.5 peaked at ${fx(n(delhiPeak.avg_pm25))} µg/m³ in ${delhiPeak.year}, ${fx(n(delhiPeak.avg_pm25) / 40, 1)} times the national standard of 40 µg/m³. ${MONTHS[worstMonth]} is the most polluted month and ${MONTHS[bestMonth]} the cleanest, ${fx(poorShare)}% of station-hours were Poor or worse, and the 2020 lockdown lowered PM2.5 in ${lpDown} of ${lp.length} cities (Delhi ${pct(lpDelhi.pm)}).`));
-push(P([B("Keywords: "), "Big Data, Hadoop, HDFS, MapReduce, Apache Pig, Apache Spark, air quality, PM2.5, CPCB."], { before: 120 }));
+// ================================================================= ACKNOWLEDGEMENT
+front.push(CP(T("ACKNOWLEDGEMENT", { size: 32, bold: true }), { pageBreak: true, before: 240, after: 480 }));
+[
+  `We express our sincere gratitude to our guide, ${COVER.guide}, ${COVER.guide_designation}, ${COVER.department}, ${collegeParts[0]}, for the guidance, encouragement and valuable suggestions given throughout this case study.`,
+  "We are grateful to the Central Pollution Control Board and the Kaggle community for making the air-quality data publicly available.",
+  "Finally, we thank our families and friends for their constant support and encouragement.",
+].forEach((t) => front.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 360 }, children: [T(t)] })));
+team.forEach((s, k) => front.push(new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: k ? 0 : 1200, after: 60 },
+  children: [T(`${s.name} (${s.id})`, { bold: true })] })));
 
 // ================================================================= 1 INTRODUCTION
-push(H1("1. Introduction"));
-push(P("Air pollution is one of India's largest public-health risks. Fine particulate matter (PM2.5) penetrates deep into the lungs and is linked to respiratory and cardiovascular disease. CPCB reports measurements from its Continuous Ambient Air Quality Monitoring Stations and summarises them as the National Air Quality Index (AQI), with six categories: Good (0-50), Satisfactory (51-100), Moderate (101-200), Poor (201-300), Very Poor (301-400) and Severe (401-500)."));
-push(P(`This data suits big-data tools. Hourly readings of twelve pollutants from ${summary.stations_with_data} stations add up to millions of rows; values are often missing and station networks change over time; and every question (trends, seasons, daily cycles, events) needs full scans with joins and grouping, which is exactly what MapReduce, Pig and Spark parallelise.`));
+push(H1("1. Introduction", false));
+push(P("Air pollution is one of India's largest public-health risks. Fine particulate matter (PM2.5) penetrates deep into the lungs and is linked to respiratory and cardiovascular disease. The Central Pollution Control Board (CPCB) reports measurements from its Continuous Ambient Air Quality Monitoring Stations and summarises them as the National Air Quality Index (AQI), with six categories: Good (0-50), Satisfactory (51-100), Moderate (101-200), Poor (201-300), Very Poor (301-400) and Severe (401-500)."));
+push(P(`The public CPCB compilation used in this case study contains ${fint(rawRows)} hourly records (220 MB) from ${summary.stations_with_data} stations in ${summary.cities} cities, covering ${summary.first_timestamp.slice(0, 10)} to ${summary.last_timestamp.slice(0, 10)}. Hourly readings of twelve pollutants, frequent missing values, station networks that change over time and questions that need full scans with joins and grouping make this data a natural fit for big-data tools. The data is therefore stored in HDFS and analysed with three engines of the Hadoop ecosystem: Java MapReduce on YARN, Apache Pig and Apache Spark (PySpark).`));
 push(H2("1.1 Problem Statement"));
 push(P([I(`To design and implement a big-data pipeline on Hadoop, using HDFS for storage and MapReduce, Pig and Spark for processing, that analyses CPCB hourly air-quality data for ${summary.cities} Indian cities (2015-2020) to find long-term trends, seasonal and daily patterns, pollution hotspots and the impact of Diwali and the 2020 lockdown, and that verifies the engines against each other.`)]));
 push(H2("1.2 Objectives"));
@@ -354,44 +416,107 @@ startList();
   "Analyse seasons, year-on-year change, severe days, Diwali, the weekend effect and correlations with PySpark.",
   "Cross-validate the three engines, compare their performance and present the results in a dashboard and this report.",
 ].forEach((t) => push(numbered(t)));
+push(H2("1.3 Organisation of the Report"));
+push(P("Chapter 2 describes the technology stack and Chapter 3 the system architecture and the dataset, with snapshots of the data in HDFS. Chapter 4 explains the preprocessing, Chapter 5 the implementation in Hadoop MapReduce, Pig and Spark with code snippets and execution screenshots, and Chapter 6 the results. The report ends with the conclusion and the references."));
 
-// ================================================================= 2 DATASET AND TOOLS
-push(H1("2. Dataset and Tools", false));
-push(H2("2.1 Dataset"));
-push(P(`The data is the Kaggle dataset "Air Quality Data in India (2015-2020)" (rohanrao/air-quality-data-in-india, version 12, CC0 licence), which originates from CPCB. The main input, station_hour.csv, has 16 columns: StationId, Datetime, twelve pollutants (PM2.5, PM10, NO, NO2, NOx, NH3, CO, SO2, O3, benzene, toluene, xylene), AQI and AQI_Bucket. It is joined with stations.csv to obtain each station's city. The file has no malformed rows; stations.csv starts with a byte-order mark and its station names contain quoted commas, which every engine handles explicitly.`));
-table(["File", "Size", "Rows", "Use"], [
-  ["station_hour.csv", "219.7 MB", fint(rawRows), "Main input: hourly readings per station"],
-  ["stations.csv", "14 KB", "230", "Station master (StationId, name, city, state)"],
-  ["city_hour.csv", "65.6 MB", "707,875", "CPCB city-level series, used only for validation"],
-], [2.1, 1.1, 1.1, 4.4], "Input files", { align: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.RIGHT, AlignmentType.LEFT] });
-push(H2("2.2 Tools and Environment"));
-table(["Component", "Version", "Role"], [
-  ["Apache Hadoop (HDFS, YARN)", "3.2.2", "Distributed storage and resource management (single-node cluster)"],
-  ["Hadoop MapReduce", "3.2.2, Java", "Six jobs; chain cityhour -> yearly -> topn"],
-  ["Apache Pig", "0.17.0", "Four Pig Latin scripts in MapReduce mode on YARN"],
-  ["Apache Spark", "3.5.2, PySpark", "DataFrames, window functions, Spark SQL"],
-  ["Java / Python", "JDK 8 / Python 3.11", "Runtime; validation, dashboard and charts"],
-  ["Hardware", "16 threads, 15.6 GB RAM", "Windows 11; YARN NodeManager with 8 GB and 8 vcores"],
-], [2.6, 2.0, 4.1], "Software and hardware");
-
-// ================================================================= 3 ARCHITECTURE AND METHODOLOGY
-push(H1("3. System Architecture and Methodology", false));
-push(H2("3.1 Architecture"));
-figure("01_architecture.png", "System architecture: CSV files -> HDFS -> MapReduce, Pig and Spark -> results, validation, dashboard and report", 470);
-push(P("The raw CSV files are copied into HDFS (/aqi/raw) with a 64 MB block size, so station_hour.csv is stored as four blocks and processed by four parallel map tasks. MapReduce jobs and Pig scripts run on YARN, and Spark runs on all CPU cores. Each engine writes its output to /aqi/output/<engine> in HDFS, and the results are copied to local CSV files. A validation script checks that the engines agree, and the dashboard and report charts are generated from the same files."));
-push(H2("3.2 Methodology"));
+// ================================================================= 2 TECHNOLOGY STACK
+push(H1("2. Technology Stack"));
+push(P("The project runs on a single-node (pseudo-distributed) Hadoop cluster on a Windows 11 laptop. All daemons run on one machine, but the jobs use the same HDFS, YARN and MapReduce interfaces as a multi-node cluster, so they would run unchanged on a larger cluster."));
+table(["Layer", "Technology", "Version", "Purpose in this project"], [
+  ["Storage", "HDFS", "Hadoop 3.2.2", "Distributed file system for the raw data and all outputs (64 MB blocks, replication 1)"],
+  ["Resource management", "YARN", "Hadoop 3.2.2", "Runs MapReduce and Pig jobs as containers (8 GB, 8 vcores)"],
+  ["Batch processing", "Hadoop MapReduce", "3.2.2, Java (JDK 8)", "Six jobs, including the chain cityhour -> yearly -> topn"],
+  ["Dataflow scripting", "Apache Pig", "0.17.0 + piggybank", "Four Pig Latin scripts compiled into MapReduce jobs"],
+  ["In-memory processing", "Apache Spark", "3.5.2, PySpark (Python 3.11)", "DataFrames, window functions and Spark SQL"],
+  ["Validation and visualisation", "pandas, Plotly, Matplotlib", "3.1, 6.5, 3.11", "Independent cross-check, interactive dashboard, report charts"],
+  ["Platform", "Windows 11 laptop", "16 threads, 15.6 GB RAM", "Single-node cluster: NameNode, DataNode, ResourceManager, NodeManager, JobHistory"],
+], [1.7, 1.7, 1.8, 3.6], "Technology stack", { size: 19 });
 push(
-  bullet([B("Cleaning: "), "header and malformed rows are skipped and counted; an empty field is treated as missing and excluded from averages."]),
-  bullet([B("Map-side join: "), "stations.csv is only 14 KB, so every engine joins it in memory: a Distributed Cache HashMap in MapReduce, a replicated JOIN in Pig and broadcast() in Spark."]),
-  bullet([B("City values (CPCB method): "), `a city's value for an hour is the mean of its reporting stations, and a yearly or monthly value is the mean of these city-hours. A plain mean of all station-hours over-weights stations that report only in winter; for Delhi 2017 it gives ${fx(n(valDelhi17.pooled_station_hour_pm25))} µg/m³ instead of ${fx(n(valDelhi17.our_city_pm25))} µg/m³ (CPCB: ${fx(n(valDelhi17.cpcb_city_pm25))}).`]),
-  bullet([B("Coverage rule: "), `a city-year is ranked only if PM2.5 is available for at least 50% of that year's hours; Patna 2015 (${fx((100 * n(cityYear("Patna", 2015).pm25_hours)) / yHours["2015"], 0)}% coverage) is therefore excluded.`]),
-  bullet([B("Event windows: "), "lockdown 25 March - 31 May 2020 against the same window of 2019 (also with matched stations only); Diwali from seven days before to seven days after the festival, 2015-2019; IMD seasons Winter (Jan-Feb), Pre-monsoon (Mar-May), Monsoon (Jun-Sep) and Post-monsoon (Oct-Dec)."]),
+  bullet([B("HDFS "), "splits each file into blocks and stores them on DataNodes; the NameNode keeps the metadata. Processing runs where the blocks are, so one map task is started per block."]),
+  bullet([B("YARN "), "allocates memory and CPU to applications. Each MapReduce or Pig job gets an ApplicationMaster that requests containers for its map and reduce tasks."]),
+  bullet([B("MapReduce "), "processes data in a map phase (filter, join, emit key-value pairs), a shuffle that groups values by key, and a reduce phase that aggregates them."]),
+  bullet([B("Apache Pig "), "offers a high-level dataflow language (Pig Latin) whose scripts are compiled into a chain of MapReduce jobs, so joins and groupings need far less code."]),
+  bullet([B("Apache Spark "), "executes a whole query as one DAG and keeps intermediate data in memory, which makes repeated analyses over the same cached data fast."]),
 );
 
-// ================================================================= 4 IMPLEMENTATION
-push(H1("4. Implementation", false));
-push(H2("4.1 Hadoop MapReduce (Java)"));
-push(P("All jobs are packaged in one jar (aqi-mr.jar) and follow the driver-mapper-reducer structure; each driver extends Configured and implements Tool. The trend analysis is a chain of jobs: station_hour -> cityhour -> yearly -> topn, with monthly as a second branch from cityhour."));
+// ================================================================= 3 SYSTEM ARCHITECTURE AND DATASET
+push(H1("3. System Architecture and Dataset Description"));
+push(H2("3.1 System Architecture"));
+figure("01_architecture.png", "System architecture: CSV files -> HDFS -> MapReduce, Pig and Spark -> results, validation, dashboard and report", 470);
+push(P("The raw CSV files are copied into HDFS (/aqi/raw) with a 64 MB block size, so station_hour.csv is stored as four blocks and processed by four parallel map tasks. MapReduce jobs and Pig scripts run on YARN, and Spark runs on all CPU cores. Each engine writes its output to /aqi/output/<engine> in HDFS, and the results are copied to local CSV files. A validation script checks that the engines agree, and the dashboard and the charts in this report are generated from the same files."));
+push(H2("3.2 Dataset Description"));
+push(P(`The data is the Kaggle dataset "Air Quality Data in India (2015-2020)" (rohanrao/air-quality-data-in-india, version 12, CC0 licence), which originates from CPCB. The main input, station_hour.csv, holds one row per station per hour; it is joined with stations.csv to obtain each station's city. CPCB's own city-level file, city_hour.csv, is used only to validate the results. The data contains ${fint(rawRows)} hourly records from ${summary.stations_with_data} stations in ${summary.cities} cities, with no malformed rows; stations.csv starts with a byte-order mark and its station names contain quoted commas.`));
+table(["File", "Size", "Rows", "Use"], [
+  ["station_hour.csv", "219.7 MB", fint(rawRows), "Main input: hourly readings per station"],
+  ["stations.csv", "14 KB", "230", "Station master (StationId, name, city, state, status)"],
+  ["city_hour.csv", "65.6 MB", "707,875", "CPCB city-level series, used only for validation"],
+], [2.1, 1.1, 1.1, 4.4], "Input files", { align: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.RIGHT, AlignmentType.LEFT] });
+table(["Column", "Unit", "Description"], [
+  ["StationId", "-", "CPCB station code, e.g. AP001 (key for the join with stations.csv)"],
+  ["Datetime", "-", "Hour of the reading, yyyy-MM-dd HH:mm:ss"],
+  ["PM2.5, PM10", "µg/m³", "Fine and coarse particulate matter"],
+  ["NO, NO2, NOx", "µg/m³", "Nitrogen oxides, mainly from vehicles and industry"],
+  ["NH3, SO2, O3", "µg/m³", "Ammonia, sulphur dioxide and ozone"],
+  ["CO", "mg/m³", "Carbon monoxide"],
+  ["Benzene, Toluene, Xylene", "µg/m³", "Volatile organic compounds"],
+  ["AQI, AQI_Bucket", "-", "Hourly National AQI value and its category (Good ... Severe)"],
+], [2.6, 1.0, 5.1], "Columns of station_hour.csv", { size: 19 });
+push(H2("3.3 Snapshots of the Dataset"));
+push(P("The following snapshots show the dataset as stored in HDFS, taken from the NameNode web interface."));
+screenshot("hdfs_raw.png", "HDFS directory /aqi/raw holding the three input datasets", 500);
+screenshot("02a.png", "station_hour.csv in HDFS: 209.5 MB, stored with a 64 MB block size and replication 1", 520);
+screenshot("data_station_hour.png", "First rows of station_hour.csv in HDFS: one reading per station per hour; missing values are empty fields", 560);
+screenshot("data_stations.png", "First rows of stations.csv in HDFS: station names contain quoted commas", 560);
+
+// ================================================================= 4 PREPROCESSING
+push(H1("4. Preprocessing"));
+push(P("Preprocessing prepares the raw files in the same way in every engine, so that MapReduce, Pig and Spark see exactly the same rows and produce identical results."));
+push(H2("4.1 Loading the Data into HDFS"));
+push(P("The files are copied into HDFS with a block size of 64 MB instead of the default 128 MB. station_hour.csv is therefore split into four blocks, which gives four input splits and four parallel map tasks even on a single node."));
+code(excerpt("scripts/02_load_hdfs.cmd", "call hdfs dfs -mkdir", "city_hour.csv").filter((l) => l.startsWith("call ")).map((l) => l.replace(/^call /, "").replace(/"%RAW%\\/g, "data\\raw\\").replace(/"/g, "")),
+  "Loading the raw files into HDFS (scripts/02_load_hdfs.cmd)");
+screenshot("02b.png", "Block 0 of station_hour.csv (67,108,864 bytes = 64 MB); the file has four blocks", 330);
+push(H2("4.2 Data Quality Profiling"));
+const pr = (c) => profile.find((r) => r.column === c);
+push(P(`The MapReduce profile job counts the missing values of every column in one pass (Figure ${figNo + 1}). Missing data is substantial: xylene is missing in ${pr("Xylene").missing_pct}% of hours, PM10 in ${pr("PM10").missing_pct}%, PM2.5 in ${pr("PM2.5").missing_pct}% and AQI in ${pr("AQI").missing_pct}%. The network also grew sharply (Delhi from ${netOf("Delhi", 2015)} PM2.5 stations in 2015 to ${netOf("Delhi", 2018)} in 2018). One sensor is faulty: Ahmedabad's mean CO is ${fx(coOf("Ahmedabad"))} mg/m³, while no other city exceeds ${fx(coOthersMax)} mg/m³, which inflates its AQI; cities are therefore ranked on PM2.5.`));
+figure("04_missing.png", "Share of hourly records with no value, per column (MapReduce profile job)", 430);
+push(H2("4.3 Cleaning and Parsing"));
+push(
+  bullet([B("Header and malformed rows "), `are skipped and counted with MapReduce counters: HEADER = ${counter("cityhour", "HEADER")}, MALFORMED = ${counter("cityhour", "MALFORMED")}, UNKNOWN_STATION = ${counter("cityhour", "UNKNOWN_STATION")}.`]),
+  bullet([B("Missing values: "), "an empty field is parsed as missing (NaN in Java, null in Pig and Spark) and excluded from every average; it is never treated as zero."]),
+  bullet([B("Quoted commas and byte-order mark: "), "stations.csv is read with a quote-aware parser in every engine (StationLookup in Java, CSVExcelStorage in Pig, the CSV reader with an explicit schema in Spark), and its leading byte-order mark is removed."]),
+);
+code([...excerpt("hadoop/src/aqi/common/JoinedRecordMapper.java", "protected void map(LongWritable", "process(r, city, context);"), "}"],
+  "JoinedRecordMapper.map() - cleaning, map-side join and data-quality counters shared by the MapReduce jobs");
+push(H2("4.4 Join and Derived Attributes"));
+push(P("stations.csv is only 14 KB, so every engine joins it in memory instead of shuffling 2.6 million rows: a Distributed Cache HashMap in MapReduce, a replicated JOIN in Pig and broadcast() in Spark. After the join, the time attributes needed by the analyses are derived from Datetime: year, month, day (MM-DD), hour, date, weekday or weekend, and the IMD season (Winter Jan-Feb, Pre-monsoon Mar-May, Monsoon Jun-Sep, Post-monsoon Oct-Dec)."));
+code(excerpt("spark/aqi_spark.py", "def enrich(hourly, stations):", '.otherwise("Post-monsoon")))'), "aqi_spark.py - broadcast join and derived attributes");
+push(H2("4.5 City-level Aggregation Rules"));
+push(
+  bullet([B("City values (CPCB method): "), `a city's value for an hour is the mean of its reporting stations, and a yearly or monthly value is the mean of these city-hours. A plain mean of all station-hours over-weights stations that report only in winter; for Delhi 2017 it gives ${fx(n(valDelhi17.pooled_station_hour_pm25))} µg/m³ instead of ${fx(n(valDelhi17.our_city_pm25))} µg/m³ (CPCB: ${fx(n(valDelhi17.cpcb_city_pm25))}).`]),
+  bullet([B("Coverage rule: "), `a city-year is ranked only if PM2.5 is available for at least 50% of that year's hours; Patna 2015 (${fx((100 * n(cityYear("Patna", 2015).pm25_hours)) / yHours["2015"], 0)}% coverage) is therefore excluded.`]),
+  bullet([B("Matched stations: "), "because some station networks grew between 2019 and 2020, the lockdown comparison is repeated with only the stations that reported in both years."]),
+  bullet([B("Event windows: "), "lockdown 25 March - 31 May 2020 against the same window of 2019; Diwali from seven days before to seven days after the festival, 2015-2019."]),
+);
+
+// ================================================================= 5 IMPLEMENTATION
+push(H1("5. Implementation"));
+push(P("Each analysis is assigned to the engine that suits it best. The trend analyses use chained MapReduce jobs, the event and hotspot analyses use Pig, and the analyses that reuse the same data many times use Spark."));
+table(["Analysis", "Engine", "Key technique"], [
+  ["Data-quality profile", "MapReduce profile", "Counters, in-mapper combining"],
+  ["City-hour values", "MapReduce cityhour", "Map-side join, combiner, custom Writable, 2 reducers"],
+  ["City x year trend, City x month seasonality", "MapReduce yearly, monthly", "Job chaining on the cityhour output"],
+  ["Hours per AQI category", "MapReduce bucket", "Sum combiner (word-count pattern)"],
+  ["Top-5 cities per year", "MapReduce topn", "Ranking with a coverage rule in the reducer"],
+  ["Daily cycle, lockdown impact, hotspot stations", "Pig 01-03", "Replicated join, GROUP, nested FOREACH, ORDER"],
+  ["Year-on-year change and rank", "Spark", "Window functions lag() and dense_rank()"],
+  ["Seasons, weekend effect, Diwali", "Spark", "DataFrame aggregation on a cached DataFrame"],
+  ["Very Poor and Severe days", "Spark SQL", "Temporary view, SQL query with a CTE"],
+  ["Pollutant correlation", "Spark", "corr() (Pearson)"],
+], [3.2, 2.2, 3.4], "Analyses and the engine used for each", { size: 19 });
+
+push(H2("5.1 Hadoop MapReduce Framework"));
+push(P("All jobs are packaged in one jar (aqi-mr.jar) and follow the driver-mapper-reducer structure; each driver extends Configured and implements Tool, so generic -D options can be passed on the command line. The trend analysis is a chain of jobs: station_hour -> cityhour -> yearly -> topn, with monthly as a second branch from cityhour."));
 table(["Job", "Input", "Map output key", "Map output value", "Combiner", "Output"], [
   ["profile", "station_hour", "column", "missing, total", "in-mapper", "missing % per column"],
   ["cityhour", "station_hour + stations", "City, Datetime", "StatsWritable", "StatsCombiner", "city-hour means (2 reducers)"],
@@ -403,59 +528,73 @@ table(["Job", "Input", "Map output key", "Map output value", "Combiner", "Output
 push(
   bullet([B("Map-side join: "), "the driver adds stations.csv to the Distributed Cache; the mapper loads it into a HashMap in setup() and looks up the city in map()."]),
   bullet([B("Custom Writable and combiner: "), `StatsWritable carries (sum, count) pairs, so partial results can be added in any order. The combiner reduced ${fint(counter("cityhour", "MAP_OUTPUT_RECORDS"))} map outputs to ${fint(counter("cityhour", "COMBINE_OUTPUT_RECORDS"))} in cityhour, and ${fint(counter("yearly", "MAP_OUTPUT_RECORDS"))} to ${fint(counter("yearly", "COMBINE_OUTPUT_RECORDS"))} in yearly.`]),
-  bullet([B("Counters: "), `RECORDS = ${fint(counter("cityhour", "RECORDS"))}, MALFORMED = ${counter("cityhour", "MALFORMED")}, UNKNOWN_STATION = ${counter("cityhour", "UNKNOWN_STATION")}; CITY_HOURS = ${fint(counter("yearly", "CITY_HOURS"))}, exactly the number of rows in CPCB's city_hour.csv.`]),
+  bullet([B("Counters: "), `RECORDS = ${fint(counter("cityhour", "RECORDS"))}; CITY_HOURS = ${fint(counter("yearly", "CITY_HOURS"))}, exactly the number of rows in CPCB's city_hour.csv.`]),
   bullet([B("Parallelism: "), `cityhour runs ${counter("cityhour", "TOTAL_LAUNCHED_MAPS")} map tasks (one per HDFS block) and ${counter("cityhour", "TOTAL_LAUNCHED_REDUCES")} reducers with hash partitioning.`]),
 );
+code(excerpt("hadoop/src/aqi/cityhour/CityHourDriver.java", 'Job job = Job.getInstance', "return JobUtil.runAndReport"), "CityHourDriver.java - job configuration: Distributed Cache, combiner, two reducers");
 code(excerpt("hadoop/src/aqi/cityhour/CityHourMapper.java", "public class CityHourMapper", null), "CityHourMapper.java - emits (City,Datetime) -> StatsWritable after the map-side join");
+code([...excerpt("hadoop/src/aqi/topn/TopNReducer.java", "protected void reduce(Text year", "context.write(year, out);"), "    }", "}"],
+  "TopNReducer.java - keeps cities with at least 50% coverage and writes the Top-5 per year");
+code([
+  "hadoop jar hadoop\\aqi-mr.jar cityhour /aqi/raw/station_hour  /aqi/output/mr/cityhour",
+  "hadoop jar hadoop\\aqi-mr.jar yearly   /aqi/output/mr/cityhour /aqi/output/mr/yearly",
+  "hadoop jar hadoop\\aqi-mr.jar topn     /aqi/output/mr/yearly   /aqi/output/mr/topn",
+  "hdfs dfs -cat /aqi/output/mr/topn/part-r-00000",
+], "Running the trend chain on YARN (scripts/04_run_mapreduce.cmd trend); stations.csv is read from /aqi/raw/stations by default");
+screenshot("01.png", "Cluster start in an Administrator prompt: jps lists NameNode, DataNode, ResourceManager, NodeManager and JobHistoryServer", 560);
+screenshot("03.png", "YARN ResourceManager: the MapReduce jobs AQI-1 to AQI-6 and the Pig jobs of the final run, all SUCCEEDED", 520);
+screenshot("04a.png", "JobHistory: the cityhour job (AQI-2) completed with 4 map tasks and 2 reduce tasks", 540);
+screenshot("04b.png", `JobHistory counters of the cityhour job: the combiner cut ${fint(counter("cityhour", "COMBINE_INPUT_RECORDS"))} map outputs to ${fint(counter("cityhour", "COMBINE_OUTPUT_RECORDS"))}; custom AqiCounters`, 540);
 
-push(H2("4.2 Apache Pig (Pig Latin)"));
+push(H2("5.2 Apache Pig (Pig Latin)"));
 push(P("Four Pig scripts run in MapReduce mode on YARN with HDFS paths supplied through a parameter file. They use CSVExcelStorage (piggybank) to read the quoted station names, JOIN ... USING 'replicated' as a map-side join, and GROUP, nested FOREACH, ORDER and LIMIT for aggregation and ranking. Pig compiles each script into a chain of MapReduce jobs; the lockdown script, for example, becomes six jobs."));
 code(excerpt("pig/02_lockdown.pig", "-- 2. City value for every hour", "COUNT_STAR(city_hour)"), "02_lockdown.pig - city-hour values, then the average per city and year");
+screenshot("05.png", "Pig: 02_lockdown.pig completed successfully as a chain of six MapReduce jobs", 570);
 
-push(H2("4.3 Apache Spark (PySpark)"));
+push(H2("5.3 Apache Spark (PySpark)"));
 push(P(`Spark reads the same HDFS files with an explicit schema, joins the stations with broadcast() and caches the joined DataFrame of ${fint(Number(summary.joined_rows))} rows, which about fifteen analyses reuse. It uses DataFrame aggregations, window functions (lag for year-on-year change, dense_rank for rankings), a Spark SQL query on a temporary view for severe days, and corr() for pollutant correlations.`));
 code(excerpt("spark/aqi_spark.py", "w_city = Window.partitionBy", '.select("city", "year", "yoy_pm25_pct", "rank_in_year"))'), "aqi_spark.py - year-on-year change with lag() and yearly rank with dense_rank()");
+code(excerpt("spark/aqi_spark.py", 'severe = spark.sql("""', '""")'), "aqi_spark.py - Spark SQL: days per city and year with a daily AQI above 300 (Very Poor or Severe)");
+screenshot("06a.png", "Spark UI (Jobs tab): the full PySpark analysis completed 130 jobs", 540);
+screenshot("06b.png", "Spark UI (Storage tab): the joined and city-hour DataFrames cached in memory, 16/16 partitions", 540);
 
-// ================================================================= 5 RESULTS
-push(H1("5. Results and Analysis", false));
-const pr = (c) => profile.find((r) => r.column === c);
-push(H2("5.1 Data Quality"));
-push(P(`Missing data is substantial: xylene is missing in ${pr("Xylene").missing_pct}% of hours, PM10 in ${pr("PM10").missing_pct}%, PM2.5 in ${pr("PM2.5").missing_pct}% and AQI in ${pr("AQI").missing_pct}%. The network also grew sharply (Delhi from ${netOf("Delhi", 2015)} PM2.5 stations in 2015 to ${netOf("Delhi", 2018)} in 2018). One sensor is faulty: Ahmedabad's mean CO is ${fx(coOf("Ahmedabad"))} mg/m³, while no other city exceeds ${fx(coOthersMax)} mg/m³, which inflates its AQI; cities are therefore ranked on PM2.5.`));
-
-push(H2("5.2 Long-term Trend and Ranking"));
-push(P(`As Figure 2 shows, Delhi's annual mean PM2.5 was ${fx(n(d2015.avg_pm25))} µg/m³ in 2015, peaked at ${fx(n(delhiPeak.avg_pm25))} µg/m³ in ${delhiPeak.year} and fell to ${fx(n(d2019.avg_pm25))} µg/m³ in 2019, far above the standard of 40 µg/m³ throughout. Because 2020 covers only January-June, a like-for-like comparison of those months is used: Delhi fell from ${fx(delhiH1_19)} to ${fx(delhiH1_20)} µg/m³ (${pct((100 * (delhiH1_20 - delhiH1_19)) / delhiH1_19)}), and ${h1Down} of ${h1Pairs.length} cities were cleaner. The most polluted cities lie in the Indo-Gangetic Plain: ${Object.entries(rank1Count).map(([c, k]) => `${c} ranked first ${k} time${k > 1 ? "s" : ""}`).join(", ")}${alwaysTop5.length ? `, and ${andList(alwaysTop5)} were in the Top-5 every year` : ""}.`));
+// ================================================================= 6 RESULTS
+push(H1("6. Results"));
+push(H2("6.1 Long-term Trend and Ranking"));
+push(P(`As Figure ${figNo + 1} shows, Delhi's annual mean PM2.5 was ${fx(n(d2015.avg_pm25))} µg/m³ in 2015, peaked at ${fx(n(delhiPeak.avg_pm25))} µg/m³ in ${delhiPeak.year} and fell to ${fx(n(d2019.avg_pm25))} µg/m³ in 2019, far above the standard of 40 µg/m³ throughout. Because 2020 covers only January-June, a like-for-like comparison of those months is used: Delhi fell from ${fx(delhiH1_19)} to ${fx(delhiH1_20)} µg/m³ (${pct((100 * (delhiH1_20 - delhiH1_19)) / delhiH1_19)}), and ${h1Down} of ${h1Pairs.length} cities were cleaner. The most polluted cities lie in the Indo-Gangetic Plain: ${Object.entries(rank1Count).map(([c, k]) => `${c} ranked first ${k} time${k > 1 ? "s" : ""}`).join(", ")}${alwaysTop5.length ? `, and ${andList(alwaysTop5)} were in the Top-5 every year` : ""}.`));
 figure("02_trend_annual.png", "Annual mean PM2.5 of six major cities (MapReduce cityhour -> yearly chain); 2020 covers January-June only", 420);
 const years = [...new Set(topn.map((r) => r.year))];
 table(["Rank", ...years], [1, 2, 3, 4, 5].map((k) => [k, ...years.map((y) => {
   const r = topn.find((t) => t.year === y && Number(t.rank) === k); return r ? `${r.city} (${fx(n(r.avg_pm25), 0)})` : "-";
 })]), [0.6, ...years.map(() => 1.45)], "Top-5 most polluted cities per year, mean PM2.5 in µg/m³ (MapReduce topn job)", { size: 18 });
 
-push(H2("5.3 Seasonal and Daily Patterns"));
-push(P(`Season is the strongest signal in the data (Figure 3). Averaged over cities, ${MONTHS[worstMonth]} is the worst month (${fx(monthMean[worstMonth])} µg/m³) and ${MONTHS[bestMonth]} the cleanest (${fx(monthMean[bestMonth])} µg/m³). In the six focus cities, winter PM2.5 is ${fx(Math.min(...winterRatios))}-${fx(Math.max(...winterRatios))} times the monsoon level, because calm winds and low mixing heights trap emissions in winter, crop-residue burning adds smoke in October-November, and monsoon rain washes particles out.`));
+push(H2("6.2 Seasonal and Daily Patterns"));
+push(P(`Season is the strongest signal in the data (Figure ${figNo + 1}). Averaged over cities, ${MONTHS[worstMonth]} is the worst month (${fx(monthMean[worstMonth])} µg/m³) and ${MONTHS[bestMonth]} the cleanest (${fx(monthMean[bestMonth])} µg/m³). In the six focus cities, winter PM2.5 is ${fx(Math.min(...winterRatios))}-${fx(Math.max(...winterRatios))} times the monsoon level, because calm winds and low mixing heights trap emissions in winter, crop-residue burning adds smoke in October-November, and monsoon rain washes particles out.`));
 figure("05_seasonality_heatmap.png", "Mean PM2.5 by city and month (MapReduce monthly job)", 370);
-push(P(`Pollution also follows a daily cycle (Figure 4). Delhi's PM2.5 peaks around ${String(delhiPmMax.h).padStart(2, "0")}:00 (${fx(delhiPmMax.pm)} µg/m³) and is lowest around ${String(delhiPmMin.h).padStart(2, "0")}:00 (${fx(delhiPmMin.pm)} µg/m³), because the shallow night-time boundary layer traps emissions while afternoon heating mixes them upwards. NO2, a traffic marker, has rush-hour maxima around ${String(delhiNo2Morn.h).padStart(2, "0")}:00 and ${String(delhiNo2Eve.h).padStart(2, "0")}:00.`));
+push(P(`Pollution also follows a daily cycle (Figure ${figNo + 1}). Delhi's PM2.5 peaks around ${String(delhiPmMax.h).padStart(2, "0")}:00 (${fx(delhiPmMax.pm)} µg/m³) and is lowest around ${String(delhiPmMin.h).padStart(2, "0")}:00 (${fx(delhiPmMin.pm)} µg/m³), because the shallow night-time boundary layer traps emissions while afternoon heating mixes them upwards. NO2, a traffic marker, has rush-hour maxima around ${String(delhiNo2Morn.h).padStart(2, "0")}:00 and ${String(delhiNo2Eve.h).padStart(2, "0")}:00.`));
 figure("07_diurnal.png", "Average PM2.5 and NO2 by hour of day (Pig 01_diurnal.pig)", 470);
 
-push(H2("5.4 Unhealthy Air and Hotspots"));
-push(P(`Across all stations (Figure 5), ${fx(poorShare)}% of station-hours with an AQI value were Poor, Very Poor or Severe. Excluding Ahmedabad, the highest shares are in ${worstPoor.filter((x) => x.c !== "Ahmedabad").slice(0, 3).map((x) => `${x.c} (${fx(x.poor)}%)`).join(", ")}, while ${cleanest.slice(0, 2).map((x) => `${x.c} (${fx(x.good)}%)`).join(" and ")} had the most Good or Satisfactory hours. A Spark SQL query found ${sevOf("Delhi").very_poor_or_severe_days} days in 2019 on which Delhi's daily AQI exceeded 300.`));
+push(H2("6.3 Unhealthy Air and Hotspots"));
+push(P(`Across all stations (Figure ${figNo + 1}), ${fx(poorShare)}% of station-hours with an AQI value were Poor, Very Poor or Severe. Excluding Ahmedabad, the highest shares are in ${worstPoor.filter((x) => x.c !== "Ahmedabad").slice(0, 3).map((x) => `${x.c} (${fx(x.poor)}%)`).join(", ")}, while ${cleanest.slice(0, 2).map((x) => `${x.c} (${fx(x.good)}%)`).join(" and ")} had the most Good or Satisfactory hours. A Spark SQL query found ${sevOf("Delhi").very_poor_or_severe_days} days in 2019 on which Delhi's daily AQI exceeded 300.`));
 figure("06_aqi_categories.png", "Share of station-hours in each AQI category per city (MapReduce bucket job)", 350);
 table(["Station", "City", "Mean PM2.5 (µg/m³)", "Hours"], topStations.slice(0, 5).map((r) => [r.station_name.replace(/\s+/g, " ").trim(), r.city, fx(n(r.avg_pm25)), fint(r.pm25_hours)]),
   [4.2, 1.4, 1.8, 1.2], "Five monitoring stations with the highest mean PM2.5 (Pig 03_top_stations.pig)",
   { size: 18, align: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.RIGHT] });
 
-push(H2("5.5 Impact of the COVID-19 Lockdown"));
+push(H2("6.4 Impact of the COVID-19 Lockdown"));
 const lmMulti = lmPm.filter((r) => r.ps >= 2);
-push(P(`During the lockdown (Figure 6), PM2.5 was lower than in 2019 in ${lpDown} of ${lp.length} cities (median ${pct(median(lp.map((r) => r.pm)))}) and NO2 in ${lpNo2Down} cities (median ${pct(median(lp.filter((r) => r.no2 !== null).map((r) => r.no2)))}). Delhi's PM2.5 fell by ${fx(Math.abs(lpDelhi.pm), 0)}% and its NO2 by ${fx(Math.abs(lpDelhi.no2), 0)}%. NO2 comes mainly from vehicles and industry, so it reacted more strongly than PM2.5, which also has regional and secondary sources. Because some networks grew between the two years, Spark repeated the comparison with matched stations only: Delhi still shows PM2.5 ${pct(lmDelhi.pm)} and NO2 ${pct(lmDelhi.no2)} (${lmDelhi.ps} stations), and PM2.5 fell in ${lmMulti.filter((r) => r.pm < 0).length} of ${lmMulti.length} cities with at least two matched stations.`));
+push(P(`During the lockdown (Figure ${figNo + 1}), PM2.5 was lower than in 2019 in ${lpDown} of ${lp.length} cities (median ${pct(median(lp.map((r) => r.pm)))}) and NO2 in ${lpNo2Down} cities (median ${pct(median(lp.filter((r) => r.no2 !== null).map((r) => r.no2)))}). Delhi's PM2.5 fell by ${fx(Math.abs(lpDelhi.pm), 0)}% and its NO2 by ${fx(Math.abs(lpDelhi.no2), 0)}%. NO2 comes mainly from vehicles and industry, so it reacted more strongly than PM2.5, which also has regional and secondary sources. With matched stations only, Delhi still shows PM2.5 ${pct(lmDelhi.pm)} and NO2 ${pct(lmDelhi.no2)} (${lmDelhi.ps} stations), and PM2.5 fell in ${lmMulti.filter((r) => r.pm < 0).length} of ${lmMulti.length} cities with at least two matched stations.`));
 figure("08_lockdown.png", "Change in PM2.5 and NO2, 25 March - 31 May 2020 against the same period of 2019 (Pig 02_lockdown.pig)", 380);
 
-push(H2("5.6 Diwali, Weekend Effect and Correlation"));
-push(P(`Diwali: comparing the peak on Diwali or the next day with the baseline of seven to three days before, PM2.5 rose in ${dwUp} of ${dw.length} city-years (median ${pct(median(dw.map((r) => r.inc)))}); in Delhi the increase was ${dwDelhi.map((r) => `${pct(r.inc)} in ${r.y}`).join(", ")}.`));
+push(H2("6.5 Diwali, Weekend Effect and Correlation"));
+push(P(`Diwali (Figure ${figNo + 1}): comparing the peak on Diwali or the next day with the baseline of seven to three days before, PM2.5 rose in ${dwUp} of ${dw.length} city-years (median ${pct(median(dw.map((r) => r.inc)))}); in Delhi the increase was ${dwDelhi.map((r) => `${pct(r.inc)} in ${r.y}`).join(", ")}.`));
+figure("09_diwali.png", "Daily mean PM2.5 from seven days before to seven days after Diwali, averaged over 2015-2019 (Spark)", 430);
 push(P(`Weekend: among the ${wk.length} cities with at least half a year of NO2 data, NO2 is lower at weekends in ${wkDown} (median ${pct(median(wk.map((r) => r.no2)), 1)}), consistent with lighter traffic.`));
 push(P(`Correlation: the strongest pollutant pairs are ${topPairs.slice(0, 3).map((p) => `${NAMES[p.a]}-${NAMES[p.b]} (r = ${fx(p.r, 2)})`).join(", ")}, and AQI correlates with PM2.5 at r = ${fx(corrOf("pm25", "aqi"), 2)}, because particulate matter is usually the dominant AQI sub-index.`));
 
-// ================================================================= 6 VALIDATION AND PERFORMANCE
-push(H1("6. Validation and Performance", false));
+push(H2("6.6 Cross-validation and Performance"));
 push(P(`The City x Year averages from MapReduce, Pig and Spark were compared with each other and with an independent pandas computation on the raw CSV for every city-year, together with the lockdown tables and the record counts. The result is ${validationPass ? `PASS: all engines agree to within 0.01 on every value and all count ${fint(rawRows)} records` : "recorded in results/validation_report.csv"}. As an external check, our PM2.5 values computed from raw station data match those computed from CPCB's own city file to within ${fx(valMaxOurs, 4)}% across ${vc.length} city-years, whereas a plain mean of station-hours would differ by up to ${fx(valMaxPooled, 1)}%.`));
+screenshot("07.png", "Cross-validation: MapReduce, Pig, Spark and pandas agree on every value (OVERALL: PASS)", 570);
 if (bm.MapReduce) {
   table(["Engine", "Time (s)", "Execution model"], [
     ["Spark", fx(bm.Spark), "One in-memory DAG on 16 local cores"],
@@ -466,11 +605,15 @@ if (bm.MapReduce) {
 }
 push(P("Spark is fastest because it keeps intermediate data in memory within a single DAG, whereas MapReduce and Pig write intermediate results to disk between jobs. All three scale out unchanged on a multi-node cluster."));
 
-// ================================================================= 7 CONCLUSION
-push(H1("7. Conclusion and Future Scope", false));
+push(H2("6.7 Interactive Dashboard"));
+push(P("All results are also presented in an offline, interactive HTML dashboard (dashboard/aqi_dashboard.html) with headline figures, the charts of this chapter, a table view under every chart and light and dark themes."));
+screenshot("08.png", "Interactive dashboard: headline figures and the long-term trend", 540);
+
+// ================================================================= CONCLUSION
+push(H1("Conclusion"));
 startList();
 [
-  `A Hadoop pipeline processed ${fint(rawRows)} hourly records; MapReduce, Pig, Spark and pandas gave identical results.`,
+  `A Hadoop pipeline processed ${fint(rawRows)} hourly records; MapReduce, Pig, Spark and pandas gave identical results that match CPCB's official city series.`,
   "The Indo-Gangetic Plain (Delhi, Patna, Lucknow, Gurugram) is far more polluted than southern and coastal cities.",
   "Season dominates: winter PM2.5 is several times the monsoon level, with a night-time peak every day.",
   "The 2020 lockdown cut NO2 sharply and PM2.5 substantially; Diwali raises PM2.5 in most city-years.",
@@ -490,32 +633,26 @@ startList();
   "Apache Software Foundation, Apache Hadoop 3.2.2, Apache Pig 0.17.0 and Apache Spark 3.5.2 documentation.",
 ].forEach((t) => push(numbered(t)));
 
-// ================================================================= APPENDIX: SCREENSHOTS
-push(H1("Appendix: Execution Screenshots"));
-[
-  ["01.png", 560, "Cluster start in an Administrator prompt: jps lists NameNode, DataNode, ResourceManager, NodeManager and JobHistoryServer"],
-  ["02a.png", 540, "HDFS file browser: station_hour.csv (209.5 MB) stored with a 64 MB block size, i.e. four blocks"],
-  ["04a.png", 540, "JobHistory: the cityhour MapReduce job completed with 4 map tasks and 2 reduce tasks"],
-  ["05.png", 570, "Pig: 02_lockdown.pig completed successfully as a chain of six MapReduce jobs"],
-  ["06b.png", 540, "Spark UI (Storage tab): the joined and city-hour DataFrames cached in memory, 16/16 partitions"],
-  ["07.png", 570, "Cross-validation: MapReduce, Pig, Spark and pandas agree on every value (OVERALL: PASS)"],
-].forEach(([f, w, t]) => screenshot(f, t, w));
-
 // ================================================================= DOCUMENT
 const header = new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 0 },
   border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 2 } },
-  children: [new TextRun({ text: "Air Quality Trend Analysis of Indian Cities", italics: true, size: 18 })] })] });
+  children: [new TextRun({ text: TITLE, italics: true, size: 18 })] })] });
 const footer = new Footer({ children: [new Paragraph({ spacing: { before: 0 },
   border: { top: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 2 } },
   tabStops: [{ type: TabStopType.RIGHT, position: CONTENT_W }],
   children: [new TextRun({ text: `Dept. of ${deptShort}, ${collegeParts[0]}, ${COVER.academic_year}`, size: 18 }),
     new TextRun({ children: ["\tPage ", PageNumber.CURRENT], size: 18 })] })] });
 const empty = (Cls) => new Cls({ children: [new Paragraph({ children: [] })] });
-const pageBorder = { style: BorderStyle.DOUBLE, size: 6, color: "000000", space: 24 };
+// single 1 pt border, 24 pt from the page edge - as on the department's cover template
+const pageBorder = { style: BorderStyle.SINGLE, size: 8, color: "000000", space: 24 };
+const borders = {
+  pageBorders: { display: PageBorderDisplay.ALL_PAGES, offsetFrom: PageBorderOffsetFrom.PAGE, zOrder: PageBorderZOrder.FRONT },
+  pageBorderTop: pageBorder, pageBorderBottom: pageBorder, pageBorderLeft: pageBorder, pageBorderRight: pageBorder,
+};
+const A4 = { width: 11906, height: 16838 };
 
 const doc = new Document({
-  creator: COVER.students.map((s) => s.name).join(", "), title: "Air Quality Trend Analysis of Indian Cities",
-  description: "Big Data case study report",
+  creator: team.map((s) => s.name).join(", "), title: TITLE, description: `${COVER.subject} (${COVER.course_code}) case study report`,
   styles: {
     default: {
       document: { run: { font: FONT, size: 24, color: "000000" }, paragraph: { spacing: { line: LINE } } },
@@ -528,22 +665,19 @@ const doc = new Document({
     { reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] },
     { reference: "numbers", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 360 } } } }] },
   ] },
-  sections: [{
-    properties: {
-      titlePage: true,
-      page: {
-        size: { width: 11906, height: 16838 },
-        margin: { top: 1440, bottom: 1440, left: 1800, right: 1440, header: 720, footer: 720 },
-        borders: {
-          pageBorders: { display: PageBorderDisplay.ALL_PAGES, offsetFrom: PageBorderOffsetFrom.PAGE, zOrder: PageBorderZOrder.FRONT },
-          pageBorderTop: pageBorder, pageBorderBottom: pageBorder, pageBorderLeft: pageBorder, pageBorderRight: pageBorder,
-        },
-      },
+  sections: [
+    { // title page, certificate, acknowledgement: no header, footer or page number
+      properties: { page: { size: A4, margin: { top: 1440, bottom: 1440, left: 1800, right: 1800, header: 720, footer: 720 }, borders } },
+      headers: { default: empty(Header) }, footers: { default: empty(Footer) },
+      children: front,
     },
-    headers: { default: header, first: empty(Header) },
-    footers: { default: footer, first: empty(Footer) },
-    children,
-  }],
+    { // chapters, numbered from page 1
+      properties: { page: { size: A4, margin: { top: 1440, bottom: 1440, left: 1800, right: 1440, header: 720, footer: 720 }, borders,
+        pageNumbers: { start: 1, formatType: NumberFormat.DECIMAL } } },
+      headers: { default: header }, footers: { default: footer },
+      children,
+    },
+  ],
 });
 
 const out = path.join(__dirname, "AQI_Case_Study_Report.docx");

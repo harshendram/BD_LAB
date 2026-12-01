@@ -1,13 +1,21 @@
 {
   "id_label": "USN",
-  "course": "Big Data Laboratory",
+  "college_header": "M.S. RAMAIAH INSTITUTE OF TECHNOLOGY",
+  "college_address": "MSR NAGAR, BENGALURU, 560054",
+  "subject": "Big Data Lab",
+  "course_code": "ISL74",
+  "semester": "VII",
+  "degree": "Bachelor of Engineering in Information Science and Engineering",
   "students": [
+    { "name": "Gagan R", "id": "1MS23IS040" },
     { "name": "Harshendra M", "id": "1MS23IS042" },
     { "name": "Hemanth L Bangera", "id": "1MS23IS043" },
-    { "name": "Gagan R", "id": "1MS23IS040" },
     { "name": "K S Rithesh Hebbar", "id": "1MS23IS049" }
   ],
+  "guide_role": "Incharge",
   "guide": "Dr. Savita K Shetty",
+  "guide_designation": "Assistant Professor",
+  "guide_dept": "Dept. of ISE",
   "department": "Department of Information Science and Engineering",
   "college": "Ramaiah Institute of Technology, Bengaluru",
   "academic_year": "2026-27"

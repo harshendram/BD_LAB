@@ -141,9 +141,9 @@ Open `dashboard\aqi_dashboard.html` and walk through it from top to bottom. The 
 scripts\99_stop_cluster.cmd
 ```
 
-## Screenshots for the report appendix
+## Screenshots in the report
 
-All of them are captured from real runs on this laptop and saved in `report\screenshots\`. The report appendix shows six of them (01, 02a, 04a, 05, 06b, 07).
+All of them are captured from real runs on this laptop and saved in `report\screenshots\`. The report places them where they belong: dataset snapshots in Chapter 3, HDFS blocks in Chapter 4, MapReduce, Pig and Spark runs in Chapter 5, validation and dashboard in Chapter 6.
 
 | File | Shows |
 |---|---|
@@ -155,6 +155,7 @@ All of them are captured from real runs on this laptop and saved in `report\scre
 | `06a.png`, `06b.png` | Spark UI: the Jobs tab (130 jobs) and the Storage tab (cached DataFrames) |
 | `07.png` | `07_compare_dashboard.cmd`: OVERALL PASS |
 | `08.png` | Dashboard, top section |
+| `hdfs_raw.png`, `data_station_hour.png`, `data_stations.png` | HDFS: the /aqi/raw directory and the first rows of station_hour.csv and stations.csv (dataset snapshots) |
 
 To replace one, save a new image with the same name and run `scripts\08_build_report.cmd`.
 
