@@ -394,7 +394,7 @@ front.push(
 // ================================================================= ACKNOWLEDGEMENT
 front.push(CP(T("ACKNOWLEDGEMENT", { size: 32, bold: true }), { pageBreak: true, before: 240, after: 480 }));
 [
-  `We express our sincere gratitude to our guide, ${COVER.guide}, ${COVER.guide_designation}, ${COVER.department}, ${collegeParts[0]}, for the guidance, encouragement and valuable suggestions given throughout this case study.`,
+  `We express our sincere gratitude to our guide, ${COVER.guide}, ${COVER.guide_designation}, ${COVER.department}, ${collegeParts[0]}, for the guidance, encouragement and valuable suggestions given throughout this case study, and for the support and facilities provided to carry it out.`,
   "We are grateful to the Central Pollution Control Board and the Kaggle community for making the air-quality data publicly available.",
   "Finally, we thank our families and friends for their constant support and encouragement.",
 ].forEach((t) => front.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 360 }, children: [T(t)] })));
@@ -464,7 +464,7 @@ table(["Column", "Unit", "Description"], [
 push(H2("3.3 Snapshots of the Dataset"));
 push(P("The following snapshots show the dataset as stored in HDFS, taken from the NameNode web interface."));
 screenshot("hdfs_raw.png", "HDFS directory /aqi/raw holding the three input datasets", 500);
-screenshot("02a.png", "station_hour.csv in HDFS: 209.5 MB, stored with a 64 MB block size and replication 1", 520);
+screenshot("02a.png", "station_hour.csv in HDFS: 219.7 MB (the UI shows 209.5 binary MB), 64 MB block size, replication 1", 520);
 screenshot("data_station_hour.png", "First rows of station_hour.csv in HDFS: one reading per station per hour; missing values are empty fields", 560);
 screenshot("data_stations.png", "First rows of stations.csv in HDFS: station names contain quoted commas", 560);
 
@@ -473,7 +473,7 @@ push(H1("4. Preprocessing"));
 push(P("Preprocessing prepares the raw files in the same way in every engine, so that MapReduce, Pig and Spark see exactly the same rows and produce identical results."));
 push(H2("4.1 Loading the Data into HDFS"));
 push(P("The files are copied into HDFS with a block size of 64 MB instead of the default 128 MB. station_hour.csv is therefore split into four blocks, which gives four input splits and four parallel map tasks even on a single node."));
-code(excerpt("scripts/02_load_hdfs.cmd", "call hdfs dfs -mkdir", "city_hour.csv").filter((l) => l.startsWith("call ")).map((l) => l.replace(/^call /, "").replace(/"%RAW%\\/g, "data\\raw\\").replace(/"/g, "")),
+code(excerpt("scripts/02_load_hdfs.cmd", "call hdfs dfs -mkdir", "/aqi/raw/city_hour/").filter((l) => l.startsWith("call ")).map((l) => l.replace(/^call /, "").replace(/"%RAW%\\/g, "data\\raw\\").replace(/"/g, "")),
   "Loading the raw files into HDFS (scripts/02_load_hdfs.cmd)");
 screenshot("02b.png", "Block 0 of station_hour.csv (67,108,864 bytes = 64 MB); the file has four blocks", 330);
 push(H2("4.2 Data Quality Profiling"));
@@ -542,7 +542,7 @@ code([
   "hdfs dfs -cat /aqi/output/mr/topn/part-r-00000",
 ], "Running the trend chain on YARN (scripts/04_run_mapreduce.cmd trend); stations.csv is read from /aqi/raw/stations by default");
 screenshot("01.png", "Cluster start in an Administrator prompt: jps lists NameNode, DataNode, ResourceManager, NodeManager and JobHistoryServer", 560);
-screenshot("03.png", "YARN ResourceManager: the MapReduce jobs AQI-1 to AQI-6 and the Pig jobs of the final run, all SUCCEEDED", 520);
+screenshot("03.png", "YARN ResourceManager: the MapReduce jobs AQI-1 to AQI-6 and Pig jobs, all SUCCEEDED", 520);
 screenshot("04a.png", "JobHistory: the cityhour job (AQI-2) completed with 4 map tasks and 2 reduce tasks", 540);
 screenshot("04b.png", `JobHistory counters of the cityhour job: the combiner cut ${fint(counter("cityhour", "COMBINE_INPUT_RECORDS"))} map outputs to ${fint(counter("cityhour", "COMBINE_OUTPUT_RECORDS"))}; custom AqiCounters`, 540);
 
@@ -561,7 +561,7 @@ screenshot("06b.png", "Spark UI (Storage tab): the joined and city-hour DataFram
 // ================================================================= 6 RESULTS
 push(H1("6. Results"));
 push(H2("6.1 Long-term Trend and Ranking"));
-push(P(`As Figure ${figNo + 1} shows, Delhi's annual mean PM2.5 was ${fx(n(d2015.avg_pm25))} µg/m³ in 2015, peaked at ${fx(n(delhiPeak.avg_pm25))} µg/m³ in ${delhiPeak.year} and fell to ${fx(n(d2019.avg_pm25))} µg/m³ in 2019, far above the standard of 40 µg/m³ throughout. Because 2020 covers only January-June, a like-for-like comparison of those months is used: Delhi fell from ${fx(delhiH1_19)} to ${fx(delhiH1_20)} µg/m³ (${pct((100 * (delhiH1_20 - delhiH1_19)) / delhiH1_19)}), and ${h1Down} of ${h1Pairs.length} cities were cleaner. The most polluted cities lie in the Indo-Gangetic Plain: ${Object.entries(rank1Count).map(([c, k]) => `${c} ranked first ${k} time${k > 1 ? "s" : ""}`).join(", ")}${alwaysTop5.length ? `, and ${andList(alwaysTop5)} were in the Top-5 every year` : ""}.`));
+push(P(`As Figure ${figNo + 1} shows, Delhi's annual mean PM2.5 was ${fx(n(d2015.avg_pm25))} µg/m³ in 2015, peaked at ${fx(n(delhiPeak.avg_pm25))} µg/m³ in ${delhiPeak.year} and fell to ${fx(n(d2019.avg_pm25))} µg/m³ in 2019, far above the standard of 40 µg/m³ throughout. Because 2020 covers only January-June, a like-for-like comparison of those months is used: Delhi fell from ${fx(delhiH1_19)} to ${fx(delhiH1_20)} µg/m³ (${pct((100 * (delhiH1_20 - delhiH1_19)) / delhiH1_19)}), and ${h1Down} of ${h1Pairs.length} cities were cleaner. The most polluted cities lie in the Indo-Gangetic Plain: ${Object.entries(rank1Count).map(([c, k]) => `${c} ranked first ${k === 1 ? "once" : `${k} times`}`).join(", ")}${alwaysTop5.length ? `, and ${andList(alwaysTop5)} were in the Top-5 every year` : ""}.`));
 figure("02_trend_annual.png", "Annual mean PM2.5 of six major cities (MapReduce cityhour -> yearly chain); 2020 covers January-June only", 420);
 const years = [...new Set(topn.map((r) => r.year))];
 table(["Rank", ...years], [1, 2, 3, 4, 5].map((k) => [k, ...years.map((y) => {
@@ -575,7 +575,7 @@ push(P(`Pollution also follows a daily cycle (Figure ${figNo + 1}). Delhi's PM2.
 figure("07_diurnal.png", "Average PM2.5 and NO2 by hour of day (Pig 01_diurnal.pig)", 470);
 
 push(H2("6.3 Unhealthy Air and Hotspots"));
-push(P(`Across all stations (Figure ${figNo + 1}), ${fx(poorShare)}% of station-hours with an AQI value were Poor, Very Poor or Severe. Excluding Ahmedabad, the highest shares are in ${worstPoor.filter((x) => x.c !== "Ahmedabad").slice(0, 3).map((x) => `${x.c} (${fx(x.poor)}%)`).join(", ")}, while ${cleanest.slice(0, 2).map((x) => `${x.c} (${fx(x.good)}%)`).join(" and ")} had the most Good or Satisfactory hours. A Spark SQL query found ${sevOf("Delhi").very_poor_or_severe_days} days in 2019 on which Delhi's daily AQI exceeded 300.`));
+push(P(`Across all stations (Figure ${figNo + 1}), ${fx(poorShare)}% of station-hours with an AQI value were Poor, Very Poor or Severe. Excluding Ahmedabad, the highest shares are in ${worstPoor.filter((x) => x.c !== "Ahmedabad").slice(0, 3).map((x) => `${x.c} (${fx(x.poor)}%)`).join(", ")}, while among cities with at least half a year (4,380 hours) of AQI data, ${cleanest.filter((x) => bTotals[x.c].all >= 4380).slice(0, 2).map((x) => `${x.c} (${fx(x.good)}%)`).join(" and ")} had the most Good or Satisfactory hours. A Spark SQL query found ${sevOf("Delhi").very_poor_or_severe_days} days in 2019 on which Delhi's daily AQI exceeded 300.`));
 figure("06_aqi_categories.png", "Share of station-hours in each AQI category per city (MapReduce bucket job)", 350);
 table(["Station", "City", "Mean PM2.5 (µg/m³)", "Hours"], topStations.slice(0, 5).map((r) => [r.station_name.replace(/\s+/g, " ").trim(), r.city, fx(n(r.avg_pm25)), fint(r.pm25_hours)]),
   [4.2, 1.4, 1.8, 1.2], "Five monitoring stations with the highest mean PM2.5 (Pig 03_top_stations.pig)",
@@ -583,7 +583,7 @@ table(["Station", "City", "Mean PM2.5 (µg/m³)", "Hours"], topStations.slice(0,
 
 push(H2("6.4 Impact of the COVID-19 Lockdown"));
 const lmMulti = lmPm.filter((r) => r.ps >= 2);
-push(P(`During the lockdown (Figure ${figNo + 1}), PM2.5 was lower than in 2019 in ${lpDown} of ${lp.length} cities (median ${pct(median(lp.map((r) => r.pm)))}) and NO2 in ${lpNo2Down} cities (median ${pct(median(lp.filter((r) => r.no2 !== null).map((r) => r.no2)))}). Delhi's PM2.5 fell by ${fx(Math.abs(lpDelhi.pm), 0)}% and its NO2 by ${fx(Math.abs(lpDelhi.no2), 0)}%. NO2 comes mainly from vehicles and industry, so it reacted more strongly than PM2.5, which also has regional and secondary sources. With matched stations only, Delhi still shows PM2.5 ${pct(lmDelhi.pm)} and NO2 ${pct(lmDelhi.no2)} (${lmDelhi.ps} stations), and PM2.5 fell in ${lmMulti.filter((r) => r.pm < 0).length} of ${lmMulti.length} cities with at least two matched stations.`));
+push(P(`During the lockdown (Figure ${figNo + 1}), PM2.5 was lower than in 2019 in ${lpDown} of ${lp.length} cities (median ${pct(median(lp.map((r) => r.pm)))}) and NO2 in ${lpNo2Down} of ${lp.filter((r) => r.no2 !== null).length} cities (median ${pct(median(lp.filter((r) => r.no2 !== null).map((r) => r.no2)))}). Delhi's PM2.5 fell by ${fx(Math.abs(lpDelhi.pm), 0)}% and its NO2 by ${fx(Math.abs(lpDelhi.no2), 0)}%. NO2 comes mainly from vehicles and industry, so it reacted more strongly than PM2.5, which also has regional and secondary sources. With matched stations only, Delhi still shows PM2.5 ${pct(lmDelhi.pm)} and NO2 ${pct(lmDelhi.no2)} (${lmDelhi.ps} stations), and PM2.5 fell in ${lmMulti.filter((r) => r.pm < 0).length} of ${lmMulti.length} cities with at least two matched stations.`));
 figure("08_lockdown.png", "Change in PM2.5 and NO2, 25 March - 31 May 2020 against the same period of 2019 (Pig 02_lockdown.pig)", 380);
 
 push(H2("6.5 Diwali, Weekend Effect and Correlation"));
@@ -615,7 +615,7 @@ startList();
 [
   `A Hadoop pipeline processed ${fint(rawRows)} hourly records; MapReduce, Pig, Spark and pandas gave identical results that match CPCB's official city series.`,
   "The Indo-Gangetic Plain (Delhi, Patna, Lucknow, Gurugram) is far more polluted than southern and coastal cities.",
-  "Season dominates: winter PM2.5 is several times the monsoon level, with a night-time peak every day.",
+  "Season dominates: winter PM2.5 is several times the monsoon level, and within a day PM2.5 is highest at night.",
   "The 2020 lockdown cut NO2 sharply and PM2.5 substantially; Diwali raises PM2.5 in most city-years.",
   "Missing values, changing networks and faulty sensors must be handled explicitly to obtain correct results.",
 ].forEach((t) => push(numbered(t)));

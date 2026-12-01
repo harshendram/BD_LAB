@@ -149,7 +149,7 @@ All of them are captured from real runs on this laptop and saved in `report\scre
 |---|---|
 | `01.png` | `01_start_cluster.cmd` in an Administrator window: `jps` lists all five daemons |
 | `02a.png`, `02b.png` | HDFS file browser: station_hour.csv with a 64 MB block size, and its block list (Blocks 0 to 3) |
-| `03.png` | YARN: the final run's MapReduce and Pig applications, all SUCCEEDED |
+| `03.png` | YARN: the MapReduce jobs AQI-1 to AQI-6 and Pig applications, all SUCCEEDED |
 | `04a.png`, `04b.png` | JobHistory: the cityhour job (4 maps, 2 reduces) and its counters |
 | `05.png` | Pig console after `05_run_pig.cmd 02_lockdown`: "Success!" and the job statistics |
 | `06a.png`, `06b.png` | Spark UI: the Jobs tab (130 jobs) and the Storage tab (cached DataFrames) |
