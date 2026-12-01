@@ -22,6 +22,43 @@ All results are already saved in `results\`, and the dashboard and report work w
 | 6 | Dashboard (frontend) | 3 min | Presenter 4 |
 | 7 | Report and wrap-up | 1 min | Presenter 4 |
 
+## One-click setup (recommended)
+
+Double-click `scripts\demo_setup.cmd`, or run it in a Command Prompt. It does four things:
+
+1. **Starts the cluster** if it is not running. Click **Yes** on the Administrator prompt. A window titled "AQI cluster status" shows the `jps` list and stays open.
+2. **Opens the browser tabs:**
+   - HDFS, already at `/aqi/raw/station_hour`
+   - YARN
+   - JobHistory
+   - Dashboard
+   - Report
+3. **Starts the dashboard web server.**
+4. **Opens three maximised demo windows:**
+
+   | Window | Contents | Text colour | Steps |
+   |---|---|---|---|
+   | DEMO 1 | HDFS and MapReduce | aqua | 7 |
+   | DEMO 2 | Pig | yellow | 4 |
+   | DEMO 3 | Spark and cross-validation | green | 5 |
+
+**Presenting from the windows:**
+
+- In each window, press a key to start. Every step prints three things:
+  - **SAY:** what to say.
+  - **SHOW:** what to point at in the browser, if anything.
+  - **RUN:** the command.
+- Press a key again to run the command.
+- Present in this order:
+  1. DEMO 1 window
+  2. DEMO 2 window
+  3. DEMO 3 window
+  4. Dashboard tab (press F5)
+  5. Report tab
+- Do not click inside a demo window while a step runs, because Windows pauses it. If its title starts with "Select", press Esc.
+
+The sections below describe the same steps by hand, as a reference and a backup.
+
 > **Why our scripts and not `start-yarn.cmd`?** On this PC the word `yarn` resolves to Node's yarnpkg (`AppData\Roaming\npm\yarn.cmd`), which comes earlier in PATH than Hadoop's `yarn.cmd`. Our `scripts\env.cmd` puts Hadoop first.
 >
 > YARN must also run as Administrator: on Windows the NodeManager needs the symlink privilege to launch containers. `01_start_cluster.cmd` asks for elevation by itself.

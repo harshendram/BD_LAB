@@ -10,7 +10,12 @@ rem ==================================================================
 net session >nul 2>&1
 if errorlevel 1 (
   echo [cluster] Administrator rights are needed for YARN - asking for elevation...
-  powershell -NoProfile -Command "Start-Process -Verb RunAs -FilePath '%~f0' -ArgumentList 'elevated'"
+  powershell -NoProfile -Command "try { Start-Process -Verb RunAs -FilePath '%~f0' -ArgumentList 'elevated' -ErrorAction Stop } catch { exit 1 }"
+  if errorlevel 1 (
+    echo [cluster] The Administrator prompt was cancelled, so the cluster was NOT started.
+    echo [cluster] Run this script again and click Yes on the prompt.
+    exit /b 1
+  )
   exit /b 0
 )
 call "%~dp0env.cmd"
@@ -77,7 +82,12 @@ echo [cluster] running Java daemons:
 jps
 echo.
 echo [cluster] READY   HDFS http://localhost:9870   YARN http://localhost:8088   History http://localhost:19888
-if /i "%~1"=="elevated" timeout /t 20
+if /i "%~1"=="elevated" (
+  title AQI cluster status
+  echo.
+  echo [cluster] Keep this window open to show jps during the demo. Press any key to close it.
+  pause >nul
+)
 exit /b 0
 
 :isup
