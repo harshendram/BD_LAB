@@ -172,7 +172,7 @@ scripts\06_run_spark.cmd          PySpark analysis                  -> results\s
 scripts\07_compare_dashboard.cmd  cross-check engines, build dashboard + report charts
 scripts\08_build_report.cmd       build the .docx report and export a PDF (uses Word)
 scripts\09_serve_dashboard.cmd    serve the dashboard and report on http://localhost:8000
-scripts\demo_setup.cmd            one-click demo: cluster, browser tabs and 3 guided demo windows
+scripts\demo_setup.cmd            one-click demo: cluster, browser tabs, and 3 demo windows that run every step
 scripts\99_stop_cluster.cmd       stop everything (also closes the dashboard web server)
 ```
 

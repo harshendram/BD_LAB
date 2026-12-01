@@ -12,5 +12,5 @@ for %%T in ("AQI*" "YARN*" "MapReduce JobHistory*" "Apache Hadoop Distribution*"
   taskkill /FI "WINDOWTITLE eq %%~T" /T /F >nul 2>&1
 )
 timeout /t 3 /nobreak >nul
-netstat -ano | findstr /R ":9870 :9000 :8088 :8042 :19888" | find "LISTENING" && (echo [cluster] some ports still open) || (echo [cluster] all stopped)
+netstat -ano | findstr /R ":9870 :9000 :8088 :8042 :19888" | "%SystemRoot%\System32\find.exe" "LISTENING" && (echo [cluster] some ports still open) || (echo [cluster] all stopped)
 if /i "%~1"=="elevated" timeout /t 10

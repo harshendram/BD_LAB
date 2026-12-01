@@ -34,28 +34,34 @@ Double-click `scripts\demo_setup.cmd`, or run it in a Command Prompt. It does fo
    - Dashboard
    - Report
 3. **Starts the dashboard web server.**
-4. **Opens three maximised demo windows:**
+4. **Opens the three demo windows, one after another.** Each window runs all its commands by itself and keeps the output, so you can scroll through it and show it.
 
-   | Window | Contents | Text colour | Steps |
-   |---|---|---|---|
-   | DEMO 1 | HDFS and MapReduce | aqua | 7 |
-   | DEMO 2 | Pig | yellow | 4 |
-   | DEMO 3 | Spark and cross-validation | green | 5 |
+   | Window | Contents | Text colour | Steps | Time |
+   |---|---|---|---|---|
+   | DEMO 1 | HDFS and MapReduce | aqua | 7 | about 2 min |
+   | DEMO 2 | Pig | yellow | 4 | about 3.5 min |
+   | DEMO 3 | Spark and cross-validation | green | 5 | about 2 min |
+
+   DEMO 1 opens DEMO 2 when it finishes, and DEMO 2 opens DEMO 3. Running them one at a time means MapReduce, Pig and Spark never compete for memory.
+
+   The last step of DEMO 3 is the Spark run. When it prints `Spark UI is live`, everything is ready, and http://localhost:4040 stays open for up to 4 hours. Press any key in the DEMO 3 window to close it.
 
 **Presenting from the windows:**
 
-- In each window, press a key to start. Every step prints three things:
+- Every step in a window shows three things:
   - **SAY:** what to say.
   - **SHOW:** what to point at in the browser, if anything.
-  - **RUN:** the command.
-- Press a key again to run the command.
+  - **RUN:** the command, followed by its real output.
+- Scroll up and down with the mouse wheel to show each step.
 - Present in this order:
   1. DEMO 1 window
   2. DEMO 2 window
   3. DEMO 3 window
-  4. Dashboard tab (press F5)
-  5. Report tab
+  4. The Spark UI at http://localhost:4040
+  5. Dashboard tab (press F5)
+  6. Report tab
 - Do not click inside a demo window while a step runs, because Windows pauses it. If its title starts with "Select", press Esc.
+- To run a demo live, one step per key press, start the window without `auto`, for example `scripts\demo_1_mapreduce.cmd`.
 
 The sections below describe the same steps by hand, as a reference and a backup.
 

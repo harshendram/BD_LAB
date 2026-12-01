@@ -45,8 +45,8 @@ if %tries% gtr 60 (
 call :isup 9870 || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
 call :isup 8088 || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
 call :isup 19888 || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
-call hdfs dfsadmin -safemode get 2>nul | find "OFF" >nul || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
-call yarn node -list 2>nul | find "RUNNING" >nul || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
+call hdfs dfsadmin -safemode get 2>nul | "%SystemRoot%\System32\find.exe" "OFF" >nul || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
+call yarn node -list 2>nul | "%SystemRoot%\System32\find.exe" "RUNNING" >nul || (ping -n 5 127.0.0.1 >nul & goto :waitloop)
 echo [setup] cluster is READY
 
 echo [setup] opening the browser tabs...
@@ -60,17 +60,17 @@ call "%S%09_serve_dashboard.cmd"
 ping -n 2 127.0.0.1 >nul
 start "" "http://localhost:8000/report/AQI_Case_Study_Report.pdf"
 
-echo [setup] opening the three demo windows...
-start "DEMO 3 - Apache Spark" /max cmd /k "%S%demo_3_spark.cmd"
-ping -n 2 127.0.0.1 >nul
-start "DEMO 2 - Apache Pig" /max cmd /k "%S%demo_2_pig.cmd"
-ping -n 2 127.0.0.1 >nul
-start "DEMO 1 - HDFS and Hadoop MapReduce" /max cmd /k "%S%demo_1_mapreduce.cmd"
+echo [setup] opening the demo windows...
+rem DEMO 1 runs all its steps, then opens DEMO 2, which then opens DEMO 3 - one after
+rem another, so MapReduce, Pig and Spark never compete for memory. About 8 minutes in all.
+start "DEMO 1 - HDFS and Hadoop MapReduce" /max cmd /k ""%S%demo_1_mapreduce.cmd" auto"
 
 echo(
-echo [setup] DONE. Present in this order:
-echo [setup]   DEMO 1 window (HDFS + MapReduce), DEMO 2 window (Pig), DEMO 3 window (Spark),
-echo [setup]   then the Dashboard tab and the Report tab in the browser.
+echo [setup] DONE. The demo windows now run by themselves, one after another
+echo [setup] (about 8 minutes): DEMO 1 (HDFS + MapReduce), then DEMO 2 (Pig), then DEMO 3 (Spark).
+echo [setup] When DEMO 3 says Spark UI is live, everything is ready. Present in this order:
+echo [setup]   DEMO 1, DEMO 2 and DEMO 3 windows (scroll), the Spark UI at http://localhost:4040,
+echo [setup]   then the Dashboard tab (F5) and the Report tab in the browser.
 echo [setup] To stop everything afterwards: scripts\99_stop_cluster.cmd
 exit /b 0
 

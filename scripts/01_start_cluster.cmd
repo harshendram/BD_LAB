@@ -74,7 +74,7 @@ set /a tries=0
 set /a tries+=1
 if %tries% gtr 40 (echo [cluster] YARN did not come up - see %LOGS%\resourcemanager.log & exit /b 1)
 timeout /t 3 /nobreak >nul
-call yarn node -list 2>nul | find "RUNNING" >nul
+call yarn node -list 2>nul | "%SystemRoot%\System32\find.exe" "RUNNING" >nul
 if errorlevel 1 goto waityarn
 
 echo.
@@ -91,5 +91,5 @@ if /i "%~1"=="elevated" (
 exit /b 0
 
 :isup
-netstat -ano | find ":%1 " | find "LISTENING" >nul
+netstat -ano | "%SystemRoot%\System32\find.exe" ":%1 " | "%SystemRoot%\System32\find.exe" "LISTENING" >nul
 exit /b %errorlevel%

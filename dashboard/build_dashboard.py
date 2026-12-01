@@ -59,6 +59,12 @@ mr_topn = rd("mr", "topn.csv")
 mr_profile = rd("mr", "profile.csv")
 mr_timing = pd.read_csv(os.path.join(RES, "mr", "mr_timings.csv"),
                         names=["job", "job_id", "mode", "seconds", "status"])
+# The file is appended to on every run (a live demo re-runs only the trend chain),
+# so show the latest run of each job, in pipeline order.
+JOB_ORDER = {j: i for i, j in enumerate(["profile", "cityhour", "yearly", "monthly", "bucket", "topn"])}
+mr_timing = (mr_timing.drop_duplicates("job", keep="last")
+             .assign(_order=lambda d: d.job.map(JOB_ORDER))
+             .sort_values("_order").drop(columns="_order"))
 pig_diurnal = rd("pig", "diurnal.csv")
 pig_lock = rd("pig", "lockdown.csv")
 pig_top = rd("pig", "top_stations.csv")

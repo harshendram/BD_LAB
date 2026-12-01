@@ -1,24 +1,34 @@
 @echo off
 rem ==================================================================
-rem  DEMO 1 - HDFS and Hadoop MapReduce (opened by demo_setup.cmd).
-rem  Every step shows what to say, then runs when a key is pressed.
+rem  DEMO 1 - HDFS and Hadoop MapReduce.
+rem    demo_1_mapreduce.cmd        one step per key press
+rem    demo_1_mapreduce.cmd auto   runs every step by itself, keeps the output
+rem                                in the window, then opens DEMO 2 (Pig)
 rem ==================================================================
 title DEMO 1 - HDFS and Hadoop MapReduce
 color 0B
 call "%~dp0env.cmd"
 cd /d "%PROJECT%"
 set "STEP=%~dp0demo_step.cmd"
+if /i "%~1"=="auto" set DEMO_AUTO=1
 cls
 echo(
 echo  ======================================================================
 echo     DEMO 1 :  HDFS + HADOOP MAPREDUCE (Java)                    7 steps
 echo  ======================================================================
-echo     Each step shows what to say, then runs when you press a key.
+if defined DEMO_AUTO (
+  echo     All steps run by themselves. Scroll up to show any step.
+  echo     SAY = what to say.  SHOW = what to point at in the browser.
+) else (
+  echo     Each step shows what to say, then runs when you press a key.
+)
 echo     Do not click inside this window while a step runs: Windows pauses
 echo     it. If the window title starts with "Select", press Esc.
 echo(
-<nul set /p "=   [ press any key to start ] "
-pause >nul
+if not defined DEMO_AUTO (
+  <nul set /p "=   [ press any key to start ] "
+  pause >nul
+)
 
 set "SAY=Our single-node Hadoop cluster is running: HDFS (NameNode, DataNode), YARN (ResourceManager, NodeManager) and the MapReduce JobHistory server."
 set "SAY2=YARN reports one node in the RUNNING state, ready to run our MapReduce and Pig jobs."
@@ -46,7 +56,7 @@ call "%STEP%" "STEP 4/7" "The MapReduce code"
 
 set "SAY=We run the trend chain on YARN: cityhour builds city-hour values, yearly averages them per city and year, topn ranks the cities. About 1.5 minutes."
 set "SAY2=Each job's output is the next job's input. The combiner cuts 2,589,083 map outputs to 954,044 before the shuffle."
-set "SHOW=While it runs: YARN tab (F5) shows AQI-2 City-hour averages RUNNING, 4 maps and 2 reduces. Afterwards: JobHistory tab, the job, Counters."
+set "SHOW=YARN tab: the AQI-2, AQI-3 and AQI-6 applications SUCCEEDED. JobHistory tab: click AQI-2, then Counters."
 set "CMD=scripts\04_run_mapreduce.cmd trend"
 call "%STEP%" "STEP 5/7" "Run the MapReduce chain on YARN"
 
@@ -64,6 +74,7 @@ call "%STEP%" "STEP 7/7" "Delhi, year by year"
 
 echo(
 echo  ======================================================================
-echo     DEMO 1 COMPLETE  -  next: switch to the DEMO 2 (Pig) window
+echo     DEMO 1 COMPLETE  -  next: the DEMO 2 (Pig) window
 echo  ======================================================================
 echo(
+if defined DEMO_AUTO start "DEMO 2 - Apache Pig" /max cmd /k ""%~dp0demo_2_pig.cmd" auto"
