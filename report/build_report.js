@@ -344,62 +344,91 @@ const instituteHeader = (pageBreak) => [
   CP(fs.existsSync(LOGO) ? [new ImageRun({ type: "png", data: fs.readFileSync(LOGO), transformation: { width: 233, height: 65 },
     altText: { title: collegeParts[0], description: `${collegeParts[0]} logo`, name: "logo" } })] : []),
 ];
-const teamTable = (rowHeight = 630) => {
-  const w = [3068, 2011];
-  return new Table({ alignment: AlignmentType.CENTER, width: { size: w[0] + w[1], type: WidthType.DXA }, columnWidths: w, borders: allBorders(NONE),
-    rows: team.map((s) => new TableRow({ height: { value: rowHeight, rule: HeightRule.ATLEAST }, children: [s.name, s.id].map((v, i) => new TableCell({
-      width: { size: w[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, borders: noBorders,
-      children: [new Paragraph({ children: [T(v, { bold: true })] })] })) })) });
+const logoRun = () => (fs.existsSync(LOGO) ? [new ImageRun({ type: "png", data: fs.readFileSync(LOGO), transformation: { width: 233, height: 65 },
+  altText: { title: collegeParts[0], description: `${collegeParts[0]} logo`, name: "logo" } })] : []);
+const collegeShort = collegeParts[0].split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join(""); // RIT
+const cityLine = `${collegeParts[1] || ""} – ${addrPin.replace(/^(\d{3})(\d{3})$/, "$1 $2")}`;           // Bengaluru – 560 054
+/* Team table on the title page: Sl. No. | Name | USN, thin black grid, shaded bold header. */
+const teamTable = () => {
+  const w = [1100, 3200, 2000];
+  const cell = (v, i, head) => new TableCell({ width: { size: w[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER,
+    shading: head ? { fill: "D9D9D9", type: ShadingType.CLEAR, color: "auto" } : undefined, margins: { top: 60, bottom: 60, left: 140, right: 140 },
+    children: [new Paragraph({ alignment: i === 1 && !head ? AlignmentType.LEFT : AlignmentType.CENTER, children: [T(String(v), { bold: head })] })] });
+  return new Table({ alignment: AlignmentType.CENTER, width: { size: w[0] + w[1] + w[2], type: WidthType.DXA }, columnWidths: w, borders: allBorders(THIN),
+    rows: [new TableRow({ tableHeader: true, height: { value: 520, rule: HeightRule.ATLEAST }, children: ["Sl. No.", "Name", COVER.id_label].map((v, i) => cell(v, i, true)) }),
+      ...team.map((s, k) => new TableRow({ height: { value: 520, rule: HeightRule.ATLEAST }, children: [k + 1, s.name, s.id].map((v, i) => cell(v, i, false)) }))] });
 };
+const plainCell = (width, paras) => new TableCell({ width: { size: width, type: WidthType.DXA }, borders: noBorders, children: paras });
+const line = (kids, o = {}) => new Paragraph({ alignment: o.align || AlignmentType.LEFT, spacing: { before: o.before || 0, after: o.after || 0, line: 276 },
+  children: Array.isArray(kids) ? kids : [kids] });
 
-// ================================================================= TITLE PAGE
-const front = [];
-front.push(
+// ================================================================= TITLE PAGE (department template: frontpage.docx)
+const titlePage = [];
+titlePage.push(
   ...instituteHeader(false),
-  CP(T("A Case-study Report on", { bold: true }), { before: 880, after: 120 }),
+  CP(T("A Case-study Report on", { bold: true }), { before: 600, after: 120 }),
   CP(T(TITLE.toUpperCase(), { size: 31, bold: true, color: "0009B4" }), { before: 120, after: 120, line: 360 }),
   CP([T(`Submitted in partial fulfillment of the OTHER COMPONENT requirements as a part of the ${COVER.subject}-${COVER.course_code} for the ${COVER.semester} Semester of degree of `, { italics: true }),
     T(COVER.degree, { italics: true, bold: true })], { before: 120, after: 120, line: 288 }),
-  CP(T("Submitted by", { bold: true }), { before: 600, after: 240 }),
-  teamTable(700),
-  CP(T("Under the Guidance of", { bold: true }), { before: 680, after: 160 }),
+  CP(T("Submitted by", { bold: true }), { before: 480, after: 200 }),
+  teamTable(),
+  CP(T("Under the Guidance of", { bold: true }), { before: 520, after: 160 }),
   CP(T(COVER.guide_role, { size: 28, bold: true }), { after: 80 }),
   CP(T(COVER.guide, { size: 28, bold: true }), { after: 80 }),
   CP(T(COVER.guide_designation, { bold: true }), { after: 80 }),
-  CP(T(COVER.guide_dept, { bold: true }), { after: 720 }),
+  CP(T(COVER.guide_dept, { bold: true }), { after: 520 }),
   CP(T(COVER.department, { size: 28, bold: true, color: "C00000" }), { after: 160 }),
   CP(T(collegeParts[0], { size: 32, bold: true, color: "C00000" }), { after: 160 }),
   CP(T(yearSpan, { size: 28, color: "800000" })),
 );
 
-// ================================================================= CERTIFICATE
-front.push(
-  ...instituteHeader(true),
-  CP(T(COVER.department, { size: 28, bold: true, color: "C00000" }), { before: 240, after: 720 }),
-  CP(T("CERTIFICATE", { size: 32, bold: true, underline: true }), { after: 480 }),
-  new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 360 }, children: [
-    T("This is to certify that the case study entitled "), T(`“${TITLE}”`, { bold: true }), T(" is a bonafide work carried out by "),
-    T(andList(team.map((s) => `${s.name} (${s.id})`)), { bold: true }),
-    T(`, students of the ${COVER.semester} Semester, in partial fulfillment of the OTHER COMPONENT requirements of the course `),
-    T(`${COVER.subject} (${COVER.course_code})`, { bold: true }),
-    T(` for the degree of ${COVER.degree} at ${COVER.college}, during the academic year ${yearSpan}. The case study report has been approved as it satisfies the academic requirements prescribed for the said course.`),
+// ================================================================= CERTIFICATE (department certificate layout, guide only)
+const prelims = [];
+const teamRuns = [];
+team.forEach((s, k) => {
+  if (k) teamRuns.push(T(k === team.length - 1 ? " and " : ", "));
+  teamRuns.push(T(s.name, { bold: true }), T(` (${s.id})`));
+});
+prelims.push(
+  line(logoRun(), { before: 360, after: 360 }),
+  CP(T(COVER.department, { size: 28, bold: true }), { after: 60 }),
+  CP(T(collegeParts[0], { size: 28, bold: true }), { after: 60 }),
+  CP(T(cityLine, { size: 22 }), { after: 360 }),
+  CP(T("CERTIFICATE", { size: 36, bold: true }), { after: 360 }),
+  new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 0, line: 336 }, children: [
+    T("This is to certify that the case study work titled "), T(TITLE, { bold: true }), T(" is a bona fide work carried out by "), ...teamRuns,
+    T(` in partial fulfilment of the course ${COVER.subject} (${COVER.course_code}) of ${COVER.degree} during the academic year ${yearSpan}. The case study report has been approved as it satisfies the academic requirements with respect to the case study work. To the best of our understanding the work submitted in this report has not been submitted anywhere.`),
   ] }),
-  // guide block exactly as on the title page (Incharge / name / designation / dept.)
-  CP(T(COVER.guide_role, { size: 28, bold: true }), { before: 1800, after: 80 }),
-  CP(T(COVER.guide, { size: 28, bold: true }), { after: 80 }),
-  CP(T(COVER.guide_designation, { bold: true }), { after: 80 }),
-  CP(T(COVER.guide_dept, { bold: true })),
+  new Table({ width: { size: FRONT_W, type: WidthType.DXA }, columnWidths: [4200, FRONT_W - 4200], borders: allBorders(NONE), rows: [new TableRow({ children: [
+    plainCell(4200, [
+      line(T("________________________"), { before: 1500, after: 60 }),
+      line(T("Signature of the Guide", { bold: true }), { after: 200 }),
+      line(T(COVER.guide), { after: 40 }),
+      line(T(COVER.guide_designation), { after: 40 }),
+      line(T(`${COVER.guide_dept}, ${collegeShort}`)),
+    ]),
+    plainCell(FRONT_W - 4200, [new Paragraph({ children: [] })]),
+  ] })] }),
+  CP(T("External Examiners", { bold: true }), { before: 900, after: 200 }),
+  new Table({ width: { size: FRONT_W, type: WidthType.DXA }, columnWidths: [4700, FRONT_W - 4700], borders: allBorders(NONE), rows: [
+    new TableRow({ children: [plainCell(4700, [line(T("Name of the Examiners:", { bold: true }))]), plainCell(FRONT_W - 4700, [line(T("Signature", { bold: true }))])] }),
+    ...[1, 2].map((k) => new TableRow({ children: [
+      plainCell(4700, [line(T(`${k}. ______________________________`), { before: 360 })]),
+      plainCell(FRONT_W - 4700, [line(T("____________________"), { before: 360 })]),
+    ] })),
+  ] }),
 );
 
-// ================================================================= ACKNOWLEDGEMENT
-front.push(CP(T("ACKNOWLEDGEMENT", { size: 32, bold: true }), { pageBreak: true, before: 240, after: 480 }));
-[
-  `We express our sincere gratitude to our guide, ${COVER.guide}, ${COVER.guide_designation}, ${COVER.department}, ${collegeParts[0]}, for the guidance, encouragement and valuable suggestions given throughout this case study, and for the support and facilities provided to carry it out.`,
-  "We are grateful to the Central Pollution Control Board and the Kaggle community for making the air-quality data publicly available.",
-  "Finally, we thank our families and friends for their constant support and encouragement.",
-].forEach((t) => front.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 360 }, children: [T(t)] })));
-team.forEach((s, k) => front.push(new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: k ? 0 : 1200, after: 60 },
-  children: [T(`${s.name} (${s.id})`, { bold: true })] })));
+// ================================================================= ACKNOWLEDGEMENT (guide only)
+const ackPara = (kids) => new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 324 }, children: kids });
+prelims.push(
+  CP(T("ACKNOWLEDGEMENT", { size: 32, bold: true }), { pageBreak: true, before: 1200, after: 480 }),
+  ackPara([T("We place on record our deep and sincere gratitude to "), T(COVER.guide, { bold: true }),
+    T(`, ${COVER.guide_designation}, ${COVER.department}, ${collegeParts[0]}, whose patient mentorship, timely feedback and guidance steered this case study from an initial idea into a working big-data pipeline. Her encouragement during the more challenging phases of the work, from setting up the Hadoop cluster to validating the results across MapReduce, Pig and Spark, was invaluable.`)]),
+  ackPara([T("Much of this work was built on tools the open-source community made freely available. Apache Hadoop, Apache Pig and Apache Spark provided the core big-data infrastructure. The Central Pollution Control Board deserves a specific mention: publishing its hourly air-quality measurements openly, together with their compilation on Kaggle, meant we could analyse real data at scale rather than constructing synthetic examples.")]),
+  ackPara([T("Our families put up with an unusually demanding semester without complaint. Our classmates provided feedback, caught mistakes and generally kept the process grounded.")]),
+  line(T(`${team.slice(0, -1).map((s) => s.name).join(", ")} & ${team[team.length - 1].name}`), { align: AlignmentType.RIGHT, before: 720 }),
+);
 
 // ================================================================= 1 INTRODUCTION
 push(H1("1. Introduction", false));
@@ -650,6 +679,8 @@ const borders = {
   pageBorderTop: pageBorder, pageBorderBottom: pageBorder, pageBorderLeft: pageBorder, pageBorderRight: pageBorder,
 };
 const A4 = { width: 11906, height: 16838 };
+const FRONT_MARGIN = { top: 1440, bottom: 1440, left: 1800, right: 1800, header: 720, footer: 720 };
+const romanFooter = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 22 })] })] });
 
 const doc = new Document({
   creator: team.map((s) => s.name).join(", "), title: TITLE, description: `${COVER.subject} (${COVER.course_code}) case study report`,
@@ -666,10 +697,15 @@ const doc = new Document({
     { reference: "numbers", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 360 } } } }] },
   ] },
   sections: [
-    { // title page, certificate, acknowledgement: no header, footer or page number
-      properties: { page: { size: A4, margin: { top: 1440, bottom: 1440, left: 1800, right: 1800, header: 720, footer: 720 }, borders } },
+    { // title page: no header, footer or page number
+      properties: { page: { size: A4, margin: FRONT_MARGIN, borders } },
       headers: { default: empty(Header) }, footers: { default: empty(Footer) },
-      children: front,
+      children: titlePage,
+    },
+    { // certificate and acknowledgement: centred roman page numbers (i, ii)
+      properties: { page: { size: A4, margin: FRONT_MARGIN, borders, pageNumbers: { start: 1, formatType: NumberFormat.LOWER_ROMAN } } },
+      headers: { default: empty(Header) }, footers: { default: romanFooter },
+      children: prelims,
     },
     { // chapters, numbered from page 1
       properties: { page: { size: A4, margin: { top: 1440, bottom: 1440, left: 1800, right: 1440, header: 720, footer: 720 }, borders,
